@@ -84,9 +84,9 @@ async function getDashboardStats(req, res) {
 
         const [recent] = await pool.execute(`
             SELECT a.*, d.degree AS doctor_degree, u.full_name AS doctor_name, s.name AS specialty_name
-            FROM appointments a 
+            FROM appointments a
             JOIN doctors d ON a.doctor_id = d.id
-            JOIN users u ON d.user_id = u.id 
+            JOIN users u ON d.user_id = u.id
             JOIN specialties s ON a.specialty_id = s.id
             ORDER BY a.created_at DESC LIMIT 8
         `);
@@ -138,31 +138,90 @@ async function getAllSpecialtiesAdmin(req, res) {
 
 async function createSpecialty(req, res) {
     try {
-        const { name, code, description } = req.body;
-        if (!name || !code || !description) {
+        const { name, code, description } = req.body || {};
+        if (!name || !code || !description || !String(name).trim() || !String(code).trim() || !String(description).trim()) {
             return res.status(400).json({ success: false, message: 'Vui lòng nhập đủ tên, mã và mô tả chuyên khoa.' });
         }
         await pool.execute(
             'INSERT INTO specialties (name, code, description, is_active) VALUES (?, ?, ?, 1)',
-            [name.trim(), code.trim().toUpperCase(), description.trim()]
+            [String(name).trim(), String(code).trim().toUpperCase(), String(description).trim()]
         );
         return res.status(201).json({ success: true, message: 'Thêm chuyên khoa thành công.' });
     } catch (error) {
-        return res.status(500).json({ success: false, message: 'Tên hoặc mã chuyên khoa đã tồn tại.' });
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({ success: false, message: 'Tên hoặc mã chuyên khoa đã tồn tại.' });
+        }
+        return res.status(500).json({ success: false, message: 'Lỗi khi thêm chuyên khoa.' });
     }
 }
 
 async function updateSpecialty(req, res) {
     try {
         const id = Number(req.params.id);
-        const { name, description, is_active } = req.body;
-        await pool.execute(
+        if (!Number.isInteger(id) || id < 1) {
+            return res.status(400).json({ success: false, message: 'Mã chuyên khoa không hợp lệ.' });
+        }
+        const { name, description, is_active } = req.body || {};
+        if (name !== undefined && !String(name).trim()) {
+            return res.status(400).json({ success: false, message: 'Tên chuyên khoa không được để trống.' });
+        }
+        if (description !== undefined && !String(description).trim()) {
+            return res.status(400).json({ success: false, message: 'Mô tả chuyên khoa không được để trống.' });
+        }
+        const [result] = await pool.execute(
             'UPDATE specialties SET name = COALESCE(?, name), description = COALESCE(?, description), is_active = COALESCE(?, is_active) WHERE id = ?',
-            [name ? name.trim() : null, description ? description.trim() : null, is_active !== undefined ? Number(is_active) : null, id]
+            [
+                name !== undefined ? String(name).trim() : null,
+                description !== undefined ? String(description).trim() : null,
+                is_active !== undefined ? (Number(is_active) ? 1 : 0) : null,
+                id
+            ]
         );
+        if (!result.affectedRows) {
+            return res.status(404).json({ success: false, message: 'Không tìm thấy chuyên khoa.' });
+        }
         return res.json({ success: true, message: 'Cập nhật chuyên khoa thành công.' });
     } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({ success: false, message: 'Tên chuyên khoa đã tồn tại.' });
+        }
         return res.status(500).json({ success: false, message: 'Lỗi khi cập nhật chuyên khoa.' });
+    }
+}
+
+async function deleteSpecialty(req, res) {
+    try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id < 1) {
+            return res.status(400).json({ success: false, message: 'Mã chuyên khoa không hợp lệ.' });
+        }
+        const [[docCount]] = await pool.execute(
+            'SELECT COUNT(*) AS cnt FROM doctors WHERE specialty_id = ?',
+            [id]
+        );
+        if (docCount.cnt > 0) {
+            return res.status(409).json({
+                success: false,
+                message: 'Không thể xóa chuyên khoa đang có bác sĩ phụ trách. Bạn có thể chọn Tạm ngưng thay thế.'
+            });
+        }
+        const [[aptCount]] = await pool.execute(
+            'SELECT COUNT(*) AS cnt FROM appointments WHERE specialty_id = ?',
+            [id]
+        );
+        if (aptCount.cnt > 0) {
+            return res.status(409).json({
+                success: false,
+                message: 'Không thể xóa chuyên khoa đã có lịch hẹn. Bạn có thể chọn Tạm ngưng thay thế.'
+            });
+        }
+        const [result] = await pool.execute('DELETE FROM specialties WHERE id = ?', [id]);
+        if (!result.affectedRows) {
+            return res.status(404).json({ success: false, message: 'Không tìm thấy chuyên khoa.' });
+        }
+        return res.json({ success: true, message: 'Xóa chuyên khoa thành công.' });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: 'Không thể xóa chuyên khoa lúc này.' });
     }
 }
 
@@ -170,8 +229,8 @@ async function getAllDoctorsAdmin(req, res) {
     try {
         const [rows] = await pool.execute(`
             SELECT d.*, u.full_name, u.email, u.is_active AS user_active, s.name AS specialty_name
-            FROM doctors d 
-            JOIN users u ON d.user_id = u.id 
+            FROM doctors d
+            JOIN users u ON d.user_id = u.id
             JOIN specialties s ON d.specialty_id = s.id
             ORDER BY d.id ASC
         `);
@@ -209,11 +268,11 @@ async function createDoctor(req, res) {
             [u.insertId, Number(specialty_id), degree || 'BS.CKI', phone.trim(), bio || '', room_number.trim(), Number(experience_years) || 5]
         );
 
-        await connection.commit(); 
+        await connection.commit();
         connection.release();
         return res.status(201).json({ success: true, message: 'Tạo tài khoản và hồ sơ bác sĩ thành công.' });
     } catch (error) {
-        await connection.rollback(); 
+        await connection.rollback();
         connection.release();
         return res.status(500).json({ success: false, message: 'Email bác sĩ đã tồn tại hoặc dữ liệu không hợp lệ.' });
     }
@@ -252,9 +311,9 @@ async function getShiftsAdmin(req, res) {
         let query = `
             SELECT sh.*, d.degree AS doctor_degree, u.full_name AS doctor_name, s.name AS specialty_name,
             (SELECT COUNT(*) FROM appointments a WHERE a.shift_id = sh.id AND a.status IN ('pending', 'confirmed', 'completed')) AS active_bookings
-            FROM doctor_shifts sh 
-            JOIN doctors d ON sh.doctor_id = d.id 
-            JOIN users u ON d.user_id = u.id 
+            FROM doctor_shifts sh
+            JOIN doctors d ON sh.doctor_id = d.id
+            JOIN users u ON d.user_id = u.id
             JOIN specialties s ON d.specialty_id = s.id
             WHERE sh.status = 'active'
         `;
@@ -294,7 +353,6 @@ async function createShift(req, res) {
             });
         }
 
-        // Kiểm tra bác sĩ tồn tại và đang hoạt động
         const [doctors] = await pool.execute(
             'SELECT id FROM doctors WHERE id = ? AND is_active = 1 LIMIT 1',
             [Number(doctor_id)]
@@ -303,10 +361,9 @@ async function createShift(req, res) {
             return res.status(400).json({ success: false, message: 'Bác sĩ không tồn tại hoặc đã bị khóa.' });
         }
 
-const [[dbToday]] = await pool.execute('SELECT CURDATE() AS today');
+        const [[dbToday]] = await pool.execute('SELECT CURDATE() AS today');
         const todayStr = String(dbToday.today);
 
-        // Không cho tạo ca trực trong quá khứ
         if (String(shift_date) < todayStr) {
             return res.status(400).json({ success: false, message: 'Không thể tạo ca trực trong quá khứ.' });
         }
@@ -481,10 +538,10 @@ async function getAllAppointmentsAdmin(req, res) {
                    s.name AS specialty_name,
                    email_event.status AS email_delivery_status,
                    email_event.event_type AS email_event_type
-            FROM appointments a 
+            FROM appointments a
             JOIN doctors d ON a.doctor_id = d.id
-            JOIN users u ON d.user_id = u.id 
-            JOIN specialties s ON a.specialty_id = s.id 
+            JOIN users u ON d.user_id = u.id
+            JOIN specialties s ON a.specialty_id = s.id
             LEFT JOIN appointment_email_outbox email_event
                 ON email_event.id = (
                     SELECT MAX(outbox.id)
@@ -715,7 +772,19 @@ async function getUsersAdmin(req, res) {
 }
 
 module.exports = {
-    getDashboardStats, getAllSpecialtiesAdmin, createSpecialty, updateSpecialty,
-    getAllDoctorsAdmin, createDoctor, toggleDoctorActive, getShiftsAdmin, createShift,
-    updateShift, deleteShift, getAllAppointmentsAdmin, updateAppointmentStatusAdmin, getUsersAdmin
+    getDashboardStats,
+    getAllSpecialtiesAdmin,
+    createSpecialty,
+    updateSpecialty,
+    deleteSpecialty,
+    getAllDoctorsAdmin,
+    createDoctor,
+    toggleDoctorActive,
+    getShiftsAdmin,
+    createShift,
+    updateShift,
+    deleteShift,
+    getAllAppointmentsAdmin,
+    updateAppointmentStatusAdmin,
+    getUsersAdmin
 };

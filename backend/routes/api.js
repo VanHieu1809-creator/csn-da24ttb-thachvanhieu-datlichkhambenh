@@ -37,6 +37,7 @@ router.get('/admin/stats', authenticateToken, authorizeRoles('admin'), adminCont
 router.get('/admin/specialties', authenticateToken, authorizeRoles('admin'), adminController.getAllSpecialtiesAdmin);
 router.post('/admin/specialties', authenticateToken, authorizeRoles('admin'), adminController.createSpecialty);
 router.patch('/admin/specialties/:id', authenticateToken, authorizeRoles('admin'), adminController.updateSpecialty);
+router.delete('/admin/specialties/:id', authenticateToken, authorizeRoles('admin'), adminController.deleteSpecialty);
 router.get('/admin/doctors', authenticateToken, authorizeRoles('admin'), adminController.getAllDoctorsAdmin);
 router.post('/admin/doctors', authenticateToken, authorizeRoles('admin'), adminController.createDoctor);
 router.patch('/admin/doctors/:id/status', authenticateToken, authorizeRoles('admin'), adminController.toggleDoctorActive);
