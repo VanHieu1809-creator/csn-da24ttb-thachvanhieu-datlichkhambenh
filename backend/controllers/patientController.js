@@ -1,7 +1,5 @@
 const { pool } = require('../config/db');
-const { sendAppointmentCreatedEmail, formatDoctorDisplay } = require('../services/emailService');
 const { expirePendingHolds } = require('../services/appointmentHoldService');
-const bookingController = require('./bookingController');
 const {
     getBookingWindow,
     getScheduleIntervals,
@@ -256,7 +254,7 @@ async function getDoctorAvailableSlots(req, res) {
     }
 }
 
-// 6. Tra cứu lịch hẹn (Bảo mật 2 lớp: Mã lịch hẹn + SĐT/Email)
+// 5. Tra cứu lịch hẹn (Bảo mật 2 lớp: Mã lịch hẹn + SĐT/Email)
 async function lookupAppointment(req, res) {
     try {
         const { appointment_code, verifier } = req.body;
@@ -266,9 +264,9 @@ async function lookupAppointment(req, res) {
 
         const [rows] = await pool.execute(
             `SELECT a.*, d.degree AS doctor_degree, d.room_number, u.full_name AS doctor_name, s.name AS specialty_name
-             FROM appointments a 
-             JOIN doctors d ON a.doctor_id = d.id 
-             JOIN users u ON d.user_id = u.id 
+             FROM appointments a
+             JOIN doctors d ON a.doctor_id = d.id
+             JOIN users u ON d.user_id = u.id
              JOIN specialties s ON a.specialty_id = s.id
              WHERE a.appointment_code = ? AND (a.patient_phone = ? OR LOWER(a.patient_email) = ?) LIMIT 1`,
             [appointment_code.trim().toUpperCase(), verifier.trim(), verifier.trim().toLowerCase()]
@@ -291,7 +289,7 @@ async function lookupAppointment(req, res) {
     }
 }
 
-// 7. Bệnh nhân hủy lịch hẹn
+// 6. Bệnh nhân hủy lịch hẹn
 async function cancelAppointmentByPatient(req, res) {
     let connection;
     let transactionStarted = false;
@@ -342,7 +340,7 @@ async function cancelAppointmentByPatient(req, res) {
     }
 }
 
-// 8. Gửi biểu mẫu Liên hệ
+// 7. Gửi biểu mẫu Liên hệ
 async function submitContactForm(req, res) {
     try {
         const { full_name, phone, email, subject, message } = req.body;
@@ -350,7 +348,7 @@ async function submitContactForm(req, res) {
             return res.status(400).json({ success: false, message: 'Vui lòng nhập Họ tên, Số điện thoại và Nội dung liên hệ.' });
         }
 
-        if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(email).trim())) {
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) {
             return res.status(400).json({ success: false, message: 'Địa chỉ email không đúng định dạng.' });
         }
 
@@ -369,6 +367,11 @@ async function submitContactForm(req, res) {
 }
 
 module.exports = {
-    getSpecialties, getPublicDoctors, getDoctorAvailableDates, getDoctorAvailableSlots,
-    lookupAppointment, cancelAppointmentByPatient, submitContactForm
+    getSpecialties,
+    getPublicDoctors,
+    getDoctorAvailableDates,
+    getDoctorAvailableSlots,
+    lookupAppointment,
+    cancelAppointmentByPatient,
+    submitContactForm
 };
