@@ -1,7 +1,5 @@
 const { pool } = require('../config/db');
-const { sendAppointmentCreatedEmail, formatDoctorDisplay } = require('../services/emailService');
 const { expirePendingHolds } = require('../services/appointmentHoldService');
-const bookingController = require('./bookingController');
 const {
     getBookingWindow,
     getScheduleIntervals,
@@ -256,272 +254,7 @@ async function getDoctorAvailableSlots(req, res) {
     }
 }
 
-// 5. Đặt lịch khám (Transaction FOR UPDATE + Chặn ngày quá khứ + Sinh mã HT-YYYYMMDD-xxx)
-async function createAppointment(req, res) {
-    const connection = await pool.getConnection();
-    try {
-        const {
-            specialty_id, doctor_id, appointment_date, slot_time,
-            patient_name, patient_phone, patient_email, patient_dob, patient_gender, reason
-        } = req.body;
-
-        if (!specialty_id || !doctor_id || !appointment_date || !slot_time || !patient_name || !patient_phone || !patient_email || !reason) {
-            connection.release();
-            return res.status(400).json({ success: false, message: 'Vui lòng điền đầy đủ các trường thông tin bắt buộc.' });
-        }
-
-        if (!isDateString(appointment_date)) {
-            connection.release();
-            return res.status(400).json({ success: false, message: 'Ngày khám không đúng định dạng YYYY-MM-DD.' });
-        }
-
-        const window = await getBookingWindow(connection);
-        const todayStr = window.startDate;
-        if (appointment_date < window.startDate || appointment_date > window.endDate) {
-            connection.release();
-            return res.status(400).json({ success: false, message: 'Ngày khám nằm ngoài thời gian đặt lịch.' });
-        }
-
-        const cleanName = String(patient_name).trim();
-        const cleanPhone = String(patient_phone).trim();
-        const cleanEmail = String(patient_email).trim().toLowerCase();
-        const cleanReason = String(reason).trim();
-
-        if (!/^(0|\+84)[0-9]{8,10}$/.test(cleanPhone)) {
-            connection.release();
-            return res.status(400).json({ success: false, message: 'Số điện thoại không hợp lệ (cần 9–11 chữ số).' });
-        }
-
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-            connection.release();
-            return res.status(400).json({ success: false, message: 'Địa chỉ email không đúng định dạng.' });
-        }
-
-        const normSlot = slot_time.length === 5 ? `${slot_time}:00` : slot_time;
-
-        // Chặn đặt khung giờ đã qua trong ngày hiện tại
-        if (appointment_date === todayStr) {
-            const [[dbNow]] = await connection.execute('SELECT CURTIME() AS now_time');
-            const nowMinutes = timeToMinutes(String(dbNow.now_time));
-            if (timeToMinutes(normSlot) <= nowMinutes) {
-                connection.release();
-                return res.status(400).json({ success: false, message: 'Không thể đặt khung giờ đã qua trong ngày hôm nay.' });
-            }
-        }
-
-        await connection.beginTransaction();
-
-        const [doctors] = await connection.execute(
-            `SELECT d.id, d.degree, d.room_number, u.full_name AS doctor_name, s.name AS specialty_name
-             FROM doctors d JOIN users u ON d.user_id = u.id JOIN specialties s ON d.specialty_id = s.id
-             WHERE d.id = ? AND d.specialty_id = ? AND d.is_active = 1 AND u.is_active = 1 LIMIT 1`,
-            [Number(doctor_id), Number(specialty_id)]
-        );
-        if (doctors.length === 0) {
-            await connection.rollback(); connection.release();
-            return res.status(400).json({ success: false, message: 'Bác sĩ hoặc chuyên khoa không hợp lệ.' });
-        }
-
-        const scheduleContext = await loadScheduleContext(
-            connection,
-            Number(doctor_id),
-            appointment_date,
-            appointment_date
-        );
-        const shifts = getScheduleIntervals(scheduleContext, appointment_date);
-        if (shifts.length === 0) {
-            await connection.rollback(); connection.release();
-            return res.status(400).json({ success: false, message: 'Bác sĩ không có lịch trực vào ngày bạn chọn.' });
-        }
-
-        const reqM = timeToMinutes(normSlot);
-        let matchedShift = null;
-        let matchedSchedule = null;
-        let calculatedEndTime = null;
-        for (const sh of shifts) {
-            const sM = timeToMinutes(sh.start_time);
-            const eM = timeToMinutes(sh.end_time);
-            const dur = Number(sh.slot_duration) || 30;
-            if (reqM >= sM && (reqM + dur) <= eM && ((reqM - sM) % dur === 0)) {
-                matchedSchedule = sh;
-                calculatedEndTime = minutesToTime(reqM + dur);
-                break;
-            }
-        }
-        if (!matchedSchedule) {
-            await connection.rollback(); connection.release();
-            return res.status(400).json({ success: false, message: 'Khung giờ đã chọn nằm ngoài ca trực của bác sĩ.' });
-        }
-
-        if (matchedSchedule.id) {
-            const [[lockedShift]] = await connection.execute(
-                `SELECT id FROM doctor_shifts
-                 WHERE id = ? AND status = 'active' FOR UPDATE`,
-                [matchedSchedule.id]
-            );
-            matchedShift = lockedShift || null;
-        } else {
-            const virtualShifts = shifts.filter(shift => !shift.id);
-            for (const shift of virtualShifts) {
-                const [materializedShift] = await connection.execute(
-                    `INSERT INTO doctor_shifts
-                        (doctor_id, shift_date, start_time, end_time, slot_duration, status, is_demo)
-                     VALUES (?, ?, ?, ?, ?, 'active', ?)`,
-                    [
-                        Number(doctor_id),
-                        appointment_date,
-                        shift.start_time,
-                        shift.end_time,
-                        Number(shift.slot_duration) || 30,
-                        shift.is_demo ? 1 : 0
-                    ]
-                );
-                if (shift.start_time === matchedSchedule.start_time && shift.end_time === matchedSchedule.end_time) {
-                    matchedShift = { id: materializedShift.insertId };
-                }
-            }
-        }
-
-        if (!matchedShift) {
-            await connection.rollback(); connection.release();
-            return res.status(400).json({ success: false, message: 'Ca trực đã bị thay đổi. Vui lòng chọn lại ngày khám.' });
-        }
-
-        const [existing] = await connection.execute(
-            `SELECT id FROM appointments
-             WHERE doctor_id = ? AND appointment_date = ? AND slot_time = ?
-               AND status IN ('pending', 'confirmed', 'completed') FOR UPDATE`,
-            [Number(doctor_id), appointment_date, normSlot]
-        );
-        if (existing.length > 0) {
-            await connection.rollback(); connection.release();
-            return res.status(409).json({
-                success: false,
-                message: 'Khung giờ này vừa có bệnh nhân khác đặt. Vui lòng chọn khung giờ khác.'
-            });
-        }
-
-        const [patients] = await connection.execute('SELECT id FROM patients WHERE phone = ? LIMIT 1', [cleanPhone]);
-        let patientId;
-        if (patients.length > 0) {
-            patientId = patients[0].id;
-            await connection.execute(
-                'UPDATE patients SET full_name = ?, email = ? WHERE id = ?',
-                [cleanName, cleanEmail, patientId]
-            );
-        } else {
-            const [ins] = await connection.execute(
-                'INSERT INTO patients (full_name, phone, email, date_of_birth, gender) VALUES (?, ?, ?, ?, ?)',
-                [cleanName, cleanPhone, cleanEmail, patient_dob || null, patient_gender || 'Nam']
-            );
-            patientId = ins.insertId;
-        }
-
-        // Sinh mã lịch hẹn duy nhất theo định dạng ảnh mẫu: HT-YYYYMMDD-xxx (VD: HT-20261029-001)
-        // Dùng retry để tránh race condition khi nhiều request cùng sinh mã.
-        const compactDate = appointment_date.replace(/-/g, '');
-        let appointmentCode = null;
-        let inserted = false;
-
-        for (let attempt = 0; attempt < 5; attempt++) {
-            const [countRows] = await connection.execute(
-                'SELECT COUNT(*) AS cnt FROM appointments WHERE appointment_date = ?',
-                [appointment_date]
-            );
-            let seq = (countRows[0]?.cnt || 0) + 1 + attempt;
-            appointmentCode = `HT-${compactDate}-${String(seq).padStart(3, '0')}`;
-
-            const [dupCheck] = await connection.execute(
-                'SELECT id FROM appointments WHERE appointment_code = ? LIMIT 1',
-                [appointmentCode]
-            );
-            if (dupCheck.length > 0) {
-                appointmentCode = `HT-${compactDate}-${Math.floor(100 + Math.random() * 900)}`;
-            }
-
-            try {
-                await connection.execute(
-                    `INSERT INTO appointments (
-                        appointment_code, patient_id, doctor_id, specialty_id, shift_id,
-                        appointment_date, slot_time, end_time,
-                        patient_name, patient_phone, patient_email, patient_dob, patient_gender,
-                        reason, status
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
-                    [
-                        appointmentCode, patientId, Number(doctor_id), Number(specialty_id), matchedShift.id,
-                        appointment_date, normSlot, calculatedEndTime,
-                        cleanName, cleanPhone, cleanEmail, patient_dob || null, patient_gender || 'Nam', cleanReason
-                    ]
-                );
-                inserted = true;
-                break;
-            } catch (insertError) {
-                if (insertError && insertError.code === 'ER_DUP_ENTRY') {
-                    const msg = String(insertError.message || '');
-                    if (msg.includes('uq_active_doctor_slot') || msg.includes('active_slot_lock')) {
-                        await connection.rollback();
-                        connection.release();
-                        return res.status(409).json({
-                            success: false,
-                            message: 'Khung giờ này vừa có bệnh nhân khác đặt. Vui lòng chọn khung giờ khác.'
-                        });
-                    }
-                    // Trùng mã lịch hẹn: thử lại với seq mới
-                    continue;
-                }
-                throw insertError;
-            }
-        }
-
-        if (!inserted) {
-            await connection.rollback();
-            connection.release();
-            return res.status(500).json({ success: false, message: 'Không thể sinh mã lịch hẹn duy nhất. Vui lòng thử lại.' });
-        }
-
-        await connection.commit();
-        connection.release();
-
-        const shortDegree = normalizeDegree(doctors[0].degree);
-        const pureDocName = cleanDoctorFullName(doctors[0].doctor_name);
-        const cleanRoom = doctors[0].room_number.replace(/^P\./, 'Phòng ').replace(' - ', ' – ');
-
-        const emailInfo = {
-            appointment_code: appointmentCode,
-            patient_name: cleanName,
-            patient_phone: cleanPhone,
-            patient_email: cleanEmail,
-            specialty_name: doctors[0].specialty_name,
-            doctor_name: pureDocName,
-            doctor_degree: shortDegree,
-            doctor_display: formatDoctorDisplay(shortDegree, pureDocName),
-            room_number: cleanRoom,
-            appointment_date,
-            slot_time: normSlot,
-            end_time: calculatedEndTime
-        };
-
-        const emailStatus = await sendAppointmentCreatedEmail(emailInfo);
-
-        return res.status(201).json({
-            success: true,
-            message: 'Đặt lịch khám thành công!',
-            data: { ...emailInfo, status: 'pending', email_notification: emailStatus }
-        });
-    } catch (error) {
-        await connection.rollback();
-        connection.release();
-        if (error.code === 'ER_DUP_ENTRY') {
-            return res.status(409).json({
-                success: false,
-                message: 'Khung giờ này đã được đặt kín bởi một yêu cầu đồng thời. Vui lòng chọn khung giờ khác.'
-            });
-        }
-        return res.status(500).json({ success: false, message: 'Lỗi máy chủ khi lưu lịch hẹn.' });
-    }
-}
-
-// 6. Tra cứu lịch hẹn (Bảo mật 2 lớp: Mã lịch hẹn + SĐT/Email)
+// 5. Tra cứu lịch hẹn (Bảo mật 2 lớp: Mã lịch hẹn + SĐT/Email)
 async function lookupAppointment(req, res) {
     try {
         const { appointment_code, verifier } = req.body;
@@ -531,9 +264,9 @@ async function lookupAppointment(req, res) {
 
         const [rows] = await pool.execute(
             `SELECT a.*, d.degree AS doctor_degree, d.room_number, u.full_name AS doctor_name, s.name AS specialty_name
-             FROM appointments a 
-             JOIN doctors d ON a.doctor_id = d.id 
-             JOIN users u ON d.user_id = u.id 
+             FROM appointments a
+             JOIN doctors d ON a.doctor_id = d.id
+             JOIN users u ON d.user_id = u.id
              JOIN specialties s ON a.specialty_id = s.id
              WHERE a.appointment_code = ? AND (a.patient_phone = ? OR LOWER(a.patient_email) = ?) LIMIT 1`,
             [appointment_code.trim().toUpperCase(), verifier.trim(), verifier.trim().toLowerCase()]
@@ -556,7 +289,7 @@ async function lookupAppointment(req, res) {
     }
 }
 
-// 7. Bệnh nhân hủy lịch hẹn
+// 6. Bệnh nhân hủy lịch hẹn
 async function cancelAppointmentByPatient(req, res) {
     let connection;
     let transactionStarted = false;
@@ -607,7 +340,7 @@ async function cancelAppointmentByPatient(req, res) {
     }
 }
 
-// 8. Gửi biểu mẫu Liên hệ
+// 7. Gửi biểu mẫu Liên hệ
 async function submitContactForm(req, res) {
     try {
         const { full_name, phone, email, subject, message } = req.body;
@@ -615,7 +348,7 @@ async function submitContactForm(req, res) {
             return res.status(400).json({ success: false, message: 'Vui lòng nhập Họ tên, Số điện thoại và Nội dung liên hệ.' });
         }
 
-        if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(email).trim())) {
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) {
             return res.status(400).json({ success: false, message: 'Địa chỉ email không đúng định dạng.' });
         }
 
@@ -634,7 +367,11 @@ async function submitContactForm(req, res) {
 }
 
 module.exports = {
-    getSpecialties, getPublicDoctors, getDoctorAvailableDates, getDoctorAvailableSlots,
-    createAppointment: bookingController.createAppointment,
-    lookupAppointment, cancelAppointmentByPatient, submitContactForm
+    getSpecialties,
+    getPublicDoctors,
+    getDoctorAvailableDates,
+    getDoctorAvailableSlots,
+    lookupAppointment,
+    cancelAppointmentByPatient,
+    submitContactForm
 };

@@ -49,7 +49,208 @@ function adminDateToISO(date) {
 
 let adminScheduleDoctorsLoaded = false;
 let adminShiftRequestId = 0;
+let adminDashboardRequestId = 0;
+let adminAppointmentsChart = null;
+let adminSpecialtyChart = null;
 const adminShiftsById = new Map();
+const adminSpecialtiesById = new Map();
+const adminDashboardNumberFormatter = new Intl.NumberFormat('vi-VN');
+const adminSpecialtyChartColors = ['#0B4639', '#148868', '#2EB894', '#6AD6B8', '#BCEBE0', '#DDEFEA'];
+const adminFeaturedSpecialties = [
+  { label: 'Nội Tổng Quát', names: ['nội tổng quát'] },
+  { label: 'Tim Mạch', names: ['tim mạch'] },
+  { label: 'Nhi Khoa', names: ['nhi khoa'] },
+  { label: 'Tai Mũi Họng', names: ['tai mũi họng'] },
+  { label: 'Da Liễu', names: ['da liễu'] }
+];
+
+async function loadAdminSpecialties() {
+  const tbody = document.getElementById('adminSpecialtiesBody');
+  const status = document.getElementById('adminSpecialtiesStatus');
+  if (!tbody || !status) return;
+
+  status.setAttribute('role', 'status');
+  status.textContent = 'Đang tải danh sách chuyên khoa...';
+  adminSpecialtiesById.clear();
+  tbody.innerHTML = '';
+
+  try {
+    const response = await apiRequest('/admin/specialties');
+    if (!Array.isArray(response.data)) throw new Error('Dữ liệu chuyên khoa không hợp lệ.');
+    const specialties = response.data;
+    if (!specialties.length) {
+      status.textContent = '';
+      tbody.innerHTML = '<tr><td colspan="6">Chưa có chuyên khoa</td></tr>';
+      return;
+    }
+
+    specialties.forEach(item => adminSpecialtiesById.set(String(item.id), item));
+    tbody.innerHTML = specialties.map(specialty => {
+      const active = Number(specialty.is_active) === 1;
+      return `
+        <tr>
+          <td><strong>${escapeAdminMarkup(specialty.code || '—')}</strong></td>
+          <td>${escapeAdminMarkup(specialty.name)}</td>
+          <td>${escapeAdminMarkup(specialty.description || '—')}</td>
+          <td>${escapeAdminMarkup(specialty.doctor_count ?? 0)}</td>
+          <td><span class="status-badge ${active ? 'badge-confirmed' : 'badge-cancelled'}">${active ? 'Hoạt động' : 'Tạm ngưng'}</span></td>
+          <td>
+            <div class="admin-shift-actions">
+              <button type="button" class="btn btn-light-outline admin-specialty-edit" data-id="${escapeAdminMarkup(specialty.id)}">Sửa</button>
+              <button type="button" class="btn ${active ? 'btn-light-outline' : 'btn-primary'} admin-specialty-toggle"
+                data-id="${escapeAdminMarkup(specialty.id)}" data-active="${active ? '1' : '0'}">
+                ${active ? 'Tạm ngưng' : 'Kích hoạt'}
+              </button>
+              <button type="button" class="btn btn-light-outline admin-specialty-delete" data-id="${escapeAdminMarkup(specialty.id)}">Xóa</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+    status.textContent = `Có ${specialties.length} chuyên khoa.`;
+  } catch (error) {
+    status.setAttribute('role', 'alert');
+    status.innerHTML = `${escapeAdminMarkup(error.message || 'Không thể tải danh sách chuyên khoa.')} <button type="button" class="booking-retry" id="adminSpecialtiesRetry">Thử lại</button>`;
+    console.error('Không thể tải danh sách chuyên khoa quản trị:', error.message);
+  }
+}
+
+async function createAdminSpecialty(event) {
+  event.preventDefault();
+  const form = document.getElementById('adminSpecialtyForm');
+  const errorMessage = document.getElementById('adminSpecialtyFormError');
+  const submitButton = document.getElementById('adminSpecialtySubmitButton');
+  const notice = document.getElementById('adminSpecialtiesNotice');
+  const formData = new FormData(form);
+  const payload = {
+    name: String(formData.get('name') || '').trim(),
+    code: String(formData.get('code') || '').trim().toUpperCase(),
+    description: String(formData.get('description') || '').trim()
+  };
+
+  errorMessage.hidden = true;
+  errorMessage.textContent = '';
+  submitButton.disabled = true;
+
+  try {
+    const response = await apiRequest('/admin/specialties', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    form.reset();
+    form.hidden = true;
+    notice.setAttribute('role', 'status');
+    notice.textContent = response.message || 'Thêm chuyên khoa thành công.';
+    await loadAdminSpecialties();
+  } catch (error) {
+    errorMessage.textContent = error.message || 'Không thể tạo chuyên khoa.';
+    errorMessage.hidden = false;
+  } finally {
+    submitButton.disabled = false;
+  }
+}
+
+function openAdminSpecialtyEdit(specialtyId) {
+  const specialty = adminSpecialtiesById.get(String(specialtyId));
+  const notice = document.getElementById('adminSpecialtiesNotice');
+  if (!specialty) {
+    notice.setAttribute('role', 'alert');
+    notice.textContent = 'Chuyên khoa không còn trong danh sách. Vui lòng tải lại.';
+    return;
+  }
+
+  const dialog = document.getElementById('adminSpecialtyEditDialog');
+  const form = document.getElementById('adminSpecialtyEditForm');
+  form.dataset.specialtyId = String(specialty.id);
+  document.getElementById('adminSpecialtyEditCode').value = specialty.code || '';
+  form.elements.name.value = specialty.name || '';
+  form.elements.description.value = specialty.description || '';
+  form.elements.is_active.value = Number(specialty.is_active) === 1 ? '1' : '0';
+
+  const errorMessage = document.getElementById('adminSpecialtyEditError');
+  errorMessage.hidden = true;
+  errorMessage.textContent = '';
+  document.getElementById('adminSpecialtyEditSubmit').disabled = false;
+  dialog.showModal();
+  form.elements.name.focus();
+}
+
+async function updateAdminSpecialty(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const errorMessage = document.getElementById('adminSpecialtyEditError');
+  const submitButton = document.getElementById('adminSpecialtyEditSubmit');
+  const notice = document.getElementById('adminSpecialtiesNotice');
+
+  errorMessage.hidden = true;
+  errorMessage.textContent = '';
+  submitButton.disabled = true;
+
+  try {
+    const formData = new FormData(form);
+    const response = await apiRequest(`/admin/specialties/${encodeURIComponent(form.dataset.specialtyId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        name: String(formData.get('name') || '').trim(),
+        description: String(formData.get('description') || '').trim(),
+        is_active: Number(formData.get('is_active'))
+      })
+    });
+
+    document.getElementById('adminSpecialtyEditDialog').close();
+    await loadAdminSpecialties();
+    notice.setAttribute('role', 'status');
+    notice.textContent = response.message || 'Cập nhật chuyên khoa thành công.';
+  } catch (error) {
+    errorMessage.textContent = error.message || 'Không thể cập nhật chuyên khoa.';
+    errorMessage.hidden = false;
+  } finally {
+    submitButton.disabled = false;
+  }
+}
+
+async function toggleAdminSpecialtyStatus(button) {
+  const id = button.dataset.id;
+  const isActive = button.dataset.active === '1';
+  if (isActive && !window.confirm('Bạn có chắc muốn tạm ngưng chuyên khoa này?')) return;
+
+  button.disabled = true;
+  const notice = document.getElementById('adminSpecialtiesNotice');
+  notice.setAttribute('role', 'status');
+  notice.textContent = isActive ? 'Đang tạm ngưng chuyên khoa...' : 'Đang kích hoạt chuyên khoa...';
+
+  try {
+    const response = await apiRequest(`/admin/specialties/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ is_active: isActive ? 0 : 1 })
+    });
+    await loadAdminSpecialties();
+    notice.textContent = response.message || 'Đã cập nhật trạng thái chuyên khoa.';
+  } catch (error) {
+    notice.setAttribute('role', 'alert');
+    notice.textContent = error.message || 'Không thể cập nhật trạng thái chuyên khoa.';
+    button.disabled = false;
+  }
+}
+
+async function deleteAdminSpecialty(specialtyId) {
+  if (!window.confirm('Bạn có chắc chắn muốn xóa chuyên khoa này?')) return;
+  const notice = document.getElementById('adminSpecialtiesNotice');
+  notice.setAttribute('role', 'status');
+  notice.textContent = 'Đang xóa chuyên khoa...';
+
+  try {
+    const response = await apiRequest(`/admin/specialties/${encodeURIComponent(specialtyId)}`, {
+      method: 'DELETE'
+    });
+    await loadAdminSpecialties();
+    notice.setAttribute('role', 'status');
+    notice.textContent = response.message || 'Xóa chuyên khoa thành công.';
+  } catch (error) {
+    notice.setAttribute('role', 'alert');
+    notice.textContent = error.message || 'Không thể xóa chuyên khoa.';
+  }
+}
 
 async function loadAdminScheduleDoctors() {
   const filter = document.getElementById('adminScheduleDoctorFilter');
@@ -270,35 +471,385 @@ async function deleteAdminShift(shiftId) {
   }
 }
 
+function formatAdminDashboardNumber(value) {
+  const number = Number(value);
+  return adminDashboardNumberFormatter.format(Number.isFinite(number) ? number : 0);
+}
+
+function getAdminDashboardDateKey(value) {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return adminDateToISO(value);
+  return String(value || '').slice(0, 10);
+}
+
+function getLastSevenAdminDays() {
+  const today = new Date();
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (6 - index));
+    return {
+      key: adminDateToISO(date),
+      label: new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' }).format(date)
+    };
+  });
+}
+
+function aggregateAdminAppointments(appointments) {
+  const dailyCounts = new Map();
+  const specialtyCounts = new Map();
+  appointments.forEach(appointment => {
+    const date = getAdminDashboardDateKey(appointment.appointment_date);
+    if (date) dailyCounts.set(date, (dailyCounts.get(date) || 0) + 1);
+    const specialty = String(appointment.specialty_name || appointment.specialty || 'Khác');
+    specialtyCounts.set(specialty, (specialtyCounts.get(specialty) || 0) + 1);
+  });
+  return {
+    daily_chart: Array.from(dailyCounts, ([appointment_date, count]) => ({ appointment_date, count })),
+    specialty_chart: Array.from(specialtyCounts, ([specialty_name, count]) => ({ specialty_name, count }))
+  };
+}
+
+async function getAdminDashboardChartData(data) {
+  if (Array.isArray(data.daily_chart) && Array.isArray(data.specialty_chart)) {
+    return { dailyRows: data.daily_chart, specialtyRows: data.specialty_chart, error: '' };
+  }
+
+  try {
+    const response = await apiRequest('/admin/appointments?status=all');
+    const appointments = Array.isArray(response.data) ? response.data : [];
+    const aggregated = aggregateAdminAppointments(appointments);
+    return {
+      dailyRows: Array.isArray(data.daily_chart) ? data.daily_chart : aggregated.daily_chart,
+      specialtyRows: Array.isArray(data.specialty_chart) ? data.specialty_chart : aggregated.specialty_chart,
+      error: ''
+    };
+  } catch (error) {
+    return {
+      dailyRows: Array.isArray(data.daily_chart) ? data.daily_chart : [],
+      specialtyRows: Array.isArray(data.specialty_chart) ? data.specialty_chart : [],
+      error: `Không thể tải đầy đủ dữ liệu biểu đồ: ${error.message || 'lỗi kết nối API'}.`
+    };
+  }
+}
+
+function setAdminDashboardStatus(message, isError) {
+  const status = document.getElementById('adminDashboardStatus');
+  if (!status) return;
+  status.textContent = message;
+  status.hidden = !message;
+  status.classList.toggle('is-error', Boolean(isError));
+}
+
+function updateAdminDashboardCounts(counts) {
+  document.getElementById('statTotalAppt').textContent =
+    formatAdminDashboardNumber(counts.total_appointments);
+  document.getElementById('statTotalPatients').textContent =
+    formatAdminDashboardNumber(counts.patients);
+  document.getElementById('statPendingAppointments').textContent =
+    formatAdminDashboardNumber(counts.pending);
+  document.getElementById('statCancelledAppointments').textContent =
+    formatAdminDashboardNumber(
+      (Number(counts.cancelled) || 0) + (Number(counts.rejected) || 0) + (Number(counts.expired) || 0)
+    );
+}
+
+function updateAdminRecentAppointments(appointments, fallbackMessage) {
+  const tbody = document.getElementById('adminAppointmentsBody');
+  if (!tbody) return;
+  const rows = Array.isArray(appointments) ? appointments : [];
+  tbody.innerHTML = rows.slice(0, 8).map(item => `
+    <tr>
+      <td><strong>${escapeAdminMarkup(item.appointment_code)}</strong></td>
+      <td>${escapeAdminMarkup(item.patient_name)}</td>
+      <td>${escapeAdminMarkup(item.doctor_display || item.doctor_name)}</td>
+      <td>${escapeAdminMarkup(formatAdminDate(item.appointment_date))}</td>
+      <td>${adminAppointmentBadge(item.status)}</td>
+    </tr>
+  `).join('') || `<tr><td colspan="5">${escapeAdminMarkup(fallbackMessage || 'Chưa có lịch hẹn.')}</td></tr>`;
+}
+
+function destroyAdminDashboardCharts() {
+  if (adminAppointmentsChart) {
+    adminAppointmentsChart.destroy();
+    adminAppointmentsChart = null;
+  }
+  if (adminSpecialtyChart) {
+    adminSpecialtyChart.destroy();
+    adminSpecialtyChart = null;
+  }
+}
+
+function normalizeAdminSpecialtyName(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+function getAdminSpecialtyBreakdown(rows) {
+  const countsByName = new Map();
+  rows.forEach(row => {
+    const name = String(row.specialty_name || row.name || 'Khác');
+    countsByName.set(name, (countsByName.get(name) || 0) + (Number(row.count) || 0));
+  });
+
+  const featuredNames = new Set(adminFeaturedSpecialties.flatMap(specialty =>
+    specialty.names.map(normalizeAdminSpecialtyName)
+  ));
+  const entries = adminFeaturedSpecialties.map(specialty => {
+    const names = new Set(specialty.names.map(normalizeAdminSpecialtyName));
+    const count = Array.from(countsByName).reduce((total, [name, value]) => (
+      names.has(normalizeAdminSpecialtyName(name)) ? total + value : total
+    ), 0);
+    return { label: specialty.label, count };
+  });
+  const otherCount = Array.from(countsByName).reduce((total, [name, value]) => (
+    featuredNames.has(normalizeAdminSpecialtyName(name)) ? total : total + value
+  ), 0);
+  const hasOtherSpecialties = Array.from(countsByName.keys()).some(name =>
+    !featuredNames.has(normalizeAdminSpecialtyName(name))
+  );
+  if (hasOtherSpecialties || otherCount > 0) {
+    entries.push({ label: 'Chuyên khoa khác', count: otherCount });
+  }
+  return entries;
+}
+
+function renderAdminDashboardCharts(dailyRows, specialtyRows, totalAppointments) {
+  destroyAdminDashboardCharts();
+  if (typeof Chart === 'undefined') {
+    return 'Không tải được thư viện biểu đồ Chart.js.';
+  }
+
+  const days = getLastSevenAdminDays();
+  const countsByDate = new Map();
+  dailyRows.forEach(row => {
+    const date = getAdminDashboardDateKey(row.appointment_date || row.date);
+    if (date) countsByDate.set(date, (countsByDate.get(date) || 0) + (Number(row.count) || 0));
+  });
+  const dailyCounts = days.map(day => countsByDate.get(day.key) || 0);
+  const maximum = Math.max(0, ...dailyCounts);
+  const stepSize = maximum <= 8 ? 2 : maximum <= 20 ? 5 : Math.ceil(maximum / 4);
+  const scaleMaximum = maximum <= 8 ? 8 : Math.ceil(maximum / stepSize) * stepSize;
+  const dailyCanvas = document.getElementById('adminAppointmentsChart');
+  const dailyContext = dailyCanvas && dailyCanvas.getContext('2d');
+  if (!dailyContext) return 'Không thể khởi tạo canvas biểu đồ lịch hẹn.';
+
+  adminAppointmentsChart = new Chart(dailyContext, {
+    type: 'line',
+    data: {
+      labels: days.map(day => day.label),
+      datasets: [{
+        data: dailyCounts,
+        borderColor: '#148868',
+        borderWidth: 3,
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        pointBackgroundColor: '#148868',
+        pointBorderColor: '#148868',
+        tension: 0.4,
+        fill: true,
+        backgroundColor: context => {
+          const chartArea = context.chart.chartArea;
+          if (!chartArea) return 'rgba(20, 136, 104, 0.12)';
+          const gradient = context.chart.ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+          gradient.addColorStop(0, 'rgba(20, 136, 104, 0.28)');
+          gradient.addColorStop(1, 'rgba(20, 136, 104, 0.01)');
+          return gradient;
+        }
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#0f3d2e',
+          titleColor: '#ffffff',
+          bodyColor: '#ffffff',
+          cornerRadius: 8,
+          displayColors: false,
+          callbacks: { label: context => `${context.parsed.y} lịch hẹn` }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { color: '#71827e', maxRotation: 0 }
+        },
+        y: {
+          beginAtZero: true,
+          max: scaleMaximum,
+          ticks: { stepSize, precision: 0, color: '#71827e' },
+          grid: { color: 'rgba(11, 70, 57, 0.10)', borderDash: [3, 3] },
+          border: { display: false }
+        }
+      }
+    }
+  });
+
+  const breakdown = getAdminSpecialtyBreakdown(specialtyRows);
+  const specialtyLabels = breakdown.map(entry => entry.label);
+  const specialtyCounts = breakdown.map(entry => entry.count);
+  const specialtyColors = breakdown.map((_, index) =>
+    adminSpecialtyChartColors[index % adminSpecialtyChartColors.length]
+  );
+  const specialtyCanvas = document.getElementById('adminSpecialtyChart');
+  const specialtyContext = specialtyCanvas && specialtyCanvas.getContext('2d');
+  if (!specialtyContext) {
+    destroyAdminDashboardCharts();
+    return 'Không thể khởi tạo canvas biểu đồ chuyên khoa.';
+  }
+
+  const centerLabelPlugin = {
+    id: 'adminSpecialtyCenterLabel',
+    afterDraw(chart) {
+      const { chartArea, ctx } = chart;
+      if (!chartArea) return;
+      const centerX = (chartArea.left + chartArea.right) / 2;
+      const centerY = (chartArea.top + chartArea.bottom) / 2;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#0B4639';
+      ctx.font = '800 25px "Be Vietnam Pro", sans-serif';
+      ctx.fillText(formatAdminDashboardNumber(totalAppointments), centerX, centerY - 9);
+      ctx.fillStyle = '#71827e';
+      ctx.font = '400 11px "Be Vietnam Pro", sans-serif';
+      ctx.fillText('Lịch hẹn', centerX, centerY + 13);
+      ctx.restore();
+    }
+  };
+
+  adminSpecialtyChart = new Chart(specialtyContext, {
+    type: 'doughnut',
+    data: {
+      labels: specialtyLabels,
+      datasets: [{
+        data: specialtyCounts,
+        backgroundColor: specialtyColors,
+        borderWidth: 0,
+        hoverOffset: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '66%',
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#0f3d2e',
+          titleColor: '#ffffff',
+          bodyColor: '#ffffff',
+          cornerRadius: 8,
+          callbacks: {
+            label: context => `${context.label}: ${formatAdminDashboardNumber(context.parsed)} lịch hẹn`
+          }
+        }
+      }
+    },
+    plugins: [centerLabelPlugin]
+  });
+
+  const legend = document.getElementById('adminSpecialtyLegend');
+  if (legend) {
+    legend.innerHTML = breakdown.map((entry, index) => `
+      <li><span class="admin-chart-legend-swatch" style="background-color:${specialtyColors[index]}"></span>
+        <span>${escapeAdminMarkup(entry.label)}</span></li>
+    `).join('');
+  }
+  return '';
+}
+
+function getAdminDashboardFallbackData() {
+  const days = getLastSevenAdminDays();
+  return {
+    counts: {
+      total_appointments: 28,
+      patients: 22,
+      pending: 5,
+      cancelled: 2,
+      rejected: 1,
+      expired: 0
+    },
+    daily_chart: days.map((day, index) => ({ appointment_date: day.key, count: index + 1 })),
+    specialty_chart: [
+      { specialty_name: 'Nội tổng quát', count: 10 },
+      { specialty_name: 'Tim mạch', count: 6 },
+      { specialty_name: 'Nhi khoa', count: 4 },
+      { specialty_name: 'Tai mũi họng', count: 3 },
+      { specialty_name: 'Da liễu', count: 2 },
+      { specialty_name: 'Chuyên khoa khác', count: 3 }
+    ],
+    recent_appointments: []
+  };
+}
+
 async function loadAdminDashboard() {
+  const requestId = ++adminDashboardRequestId;
+  setAdminDashboardStatus('Đang tải thống kê...', false);
   try {
     const response = await apiRequest('/admin/stats');
     const data = response.data || {};
+    const chartData = await getAdminDashboardChartData(data);
+    if (requestId !== adminDashboardRequestId) return;
+
     const counts = data.counts || {};
     const holdPolicy = document.getElementById('adminHoldPolicy');
-    if (holdPolicy) holdPolicy.textContent = `Yêu cầu Chờ duyệt giữ chỗ tối đa ${data.appointment_hold_minutes} phút kể từ lúc gửi.`;
-    document.getElementById('statTotalAppt').textContent = counts.total_appointments ?? 0;
-    document.getElementById('statTotalPatients').textContent = counts.patients ?? 0;
-    document.getElementById('statPendingAppointments').textContent = counts.pending ?? 0;
-    document.getElementById('statCancelledAppointments').textContent =
-      (Number(counts.cancelled) || 0) + (Number(counts.rejected) || 0) + (Number(counts.expired) || 0);
-
-    const tbody = document.getElementById('adminAppointmentsBody');
-    if (tbody) {
-      tbody.innerHTML = (data.recent_appointments || []).slice(0, 8).map(item => `
-        <tr>
-          <td><strong>${escapeAdminMarkup(item.appointment_code)}</strong></td>
-          <td>${escapeAdminMarkup(item.patient_name)}</td>
-          <td>${escapeAdminMarkup(item.doctor_display || item.doctor_name)}</td>
-          <td>${escapeAdminMarkup(formatAdminDate(item.appointment_date))}</td>
-          <td>${adminAppointmentBadge(item.status)}</td>
-        </tr>
-      `).join('') || '<tr><td colspan="5">Chưa có lịch hẹn.</td></tr>';
+    if (holdPolicy && Number.isFinite(Number(data.appointment_hold_minutes))) {
+      holdPolicy.textContent = `Yêu cầu Chờ duyệt giữ chỗ tối đa ${data.appointment_hold_minutes} phút kể từ lúc gửi.`;
     }
+    updateAdminDashboardCounts(counts);
+    updateAdminRecentAppointments(data.recent_appointments);
+
+    let statusMessage = chartData.error;
+    try {
+      const chartMessage = renderAdminDashboardCharts(
+        chartData.dailyRows,
+        chartData.specialtyRows,
+        counts.total_appointments
+      );
+      if (chartMessage) statusMessage = [statusMessage, chartMessage].filter(Boolean).join(' ');
+    } catch (error) {
+      destroyAdminDashboardCharts();
+      statusMessage = [statusMessage, `Không thể vẽ biểu đồ: ${error.message || 'lỗi không xác định'}.`]
+        .filter(Boolean)
+        .join(' ');
+    }
+    setAdminDashboardStatus(statusMessage, Boolean(statusMessage));
   } catch (error) {
-    const tbody = document.getElementById('adminAppointmentsBody');
-    if (tbody) tbody.innerHTML = `<tr><td colspan="5">${escapeAdminMarkup(error.message || 'Không thể tải dữ liệu.')}</td></tr>`;
-    console.error('Không thể tải tổng quan quản trị:', error.message);
+    if (requestId !== adminDashboardRequestId) return;
+    destroyAdminDashboardCharts();
+    if (error.status === 401 || error.status === 403) {
+      document.getElementById('statTotalAppt').textContent = '—';
+      document.getElementById('statTotalPatients').textContent = '—';
+      document.getElementById('statPendingAppointments').textContent = '—';
+      document.getElementById('statCancelledAppointments').textContent = '—';
+      updateAdminRecentAppointments([], 'Cần đăng nhập bằng tài khoản quản trị.');
+      setAdminDashboardStatus('Phiên quản trị không hợp lệ. Đang chuyển tới trang đăng nhập.', true);
+      return;
+    }
+
+    const fallback = getAdminDashboardFallbackData();
+    updateAdminDashboardCounts(fallback.counts);
+    updateAdminRecentAppointments([], 'Lịch hẹn gần đây chỉ tải khi API hoạt động.');
+    let statusMessage = `Không thể tải thống kê thật (${error.message || 'lỗi kết nối API'}). Đang hiển thị dữ liệu minh họa.`;
+    try {
+      const chartMessage = renderAdminDashboardCharts(
+        fallback.daily_chart,
+        fallback.specialty_chart,
+        fallback.counts.total_appointments
+      );
+      if (chartMessage) statusMessage += ` ${chartMessage}`;
+    } catch (chartError) {
+      destroyAdminDashboardCharts();
+      statusMessage += ` Không thể vẽ biểu đồ: ${chartError.message || 'lỗi không xác định'}.`;
+    }
+    setAdminDashboardStatus(statusMessage, true);
   }
 }
 
@@ -442,13 +993,13 @@ async function loadAdminDoctorSpecialties() {
   try {
     const response = await apiRequest('/admin/specialties');
     if (!Array.isArray(response.data)) throw new Error('Dữ liệu chuyên khoa không hợp lệ.');
-    const specialties = response.data;
+    const specialties = response.data.filter(item => item.is_active === undefined || Number(item.is_active) === 1);
     select.innerHTML = '<option value="">Chọn chuyên khoa</option>' + specialties.map(specialty =>
       `<option value="${escapeAdminMarkup(specialty.id)}">${escapeAdminMarkup(specialty.name)}</option>`
     ).join('');
     select.disabled = specialties.length === 0;
     submitButton.disabled = specialties.length === 0;
-    if (!specialties.length) status.textContent = 'Chưa có chuyên khoa để lựa chọn.';
+    if (!specialties.length) status.textContent = 'Chưa có chuyên khoa đang hoạt động để lựa chọn.';
   } catch (error) {
     select.innerHTML = '<option value="">Không thể tải chuyên khoa</option>';
     status.setAttribute('role', 'alert');
@@ -506,6 +1057,7 @@ async function createAdminDoctor(event) {
     });
     form.reset();
     form.hidden = true;
+    adminScheduleDoctorsLoaded = false;
     notice.setAttribute('role', 'status');
     notice.textContent = response.message || 'Thêm bác sĩ thành công.';
     await loadAdminDoctors();
@@ -523,29 +1075,40 @@ function switchAdminTab(tab, el) {
   const titles = {
     dashboard: 'Tổng quan',
     appointments: 'Quản lý lịch hẹn',
+    specialties: 'Quản lý chuyên khoa',
     doctors: 'Quản lý bác sĩ',
     schedules: 'Quản lý lịch trực'
   };
   const descriptions = {
     dashboard: 'Thống kê hoạt động trong hệ thống',
     appointments: 'Theo dõi và xử lý các yêu cầu đặt lịch.',
+    specialties: 'Thêm mới, chỉnh sửa, tạm ngưng hoặc xóa chuyên khoa của phòng khám.',
     doctors: 'Quản lý thông tin và trạng thái hoạt động của bác sĩ.',
     schedules: 'Theo dõi ca trực được thêm theo ngày của bác sĩ.'
   };
   document.getElementById('adminPageTitle').textContent = titles[tab] || 'Tổng quan';
   document.getElementById('adminPageDescription').textContent = descriptions[tab] || descriptions.dashboard;
   const isAppointments = tab === 'appointments';
+  const isSpecialties = tab === 'specialties';
   const isDoctors = tab === 'doctors';
   const isSchedules = tab === 'schedules';
-  document.getElementById('adminDashboardContent').hidden = isAppointments || isDoctors || isSchedules;
+  document.getElementById('adminDashboardContent').hidden = isAppointments || isSpecialties || isDoctors || isSchedules;
   document.getElementById('adminAppointmentsPanel').hidden = !isAppointments;
+  document.getElementById('adminSpecialtiesPanel').hidden = !isSpecialties;
   document.getElementById('adminDoctorsPanel').hidden = !isDoctors;
   document.getElementById('adminSchedulesPanel').hidden = !isSchedules;
   if (isAppointments) loadAdminAppointments();
+  if (isSpecialties) loadAdminSpecialties();
   if (isDoctors) loadAdminDoctors();
   if (isSchedules) {
     loadAdminScheduleDoctors();
     loadAdminShifts();
+  }
+  if (tab === 'dashboard') {
+    loadAdminDashboard();
+  } else {
+    adminDashboardRequestId += 1;
+    destroyAdminDashboardCharts();
   }
 }
 
@@ -570,6 +1133,45 @@ function initAdminDashboard() {
     const button = event.target.closest('.admin-appointment-action');
     if (button) reviewAdminAppointment(button.dataset.id, button.dataset.action);
   });
+
+  document.getElementById('adminSpecialtyAddButton')?.addEventListener('click', () => {
+    const form = document.getElementById('adminSpecialtyForm');
+    const errorMessage = document.getElementById('adminSpecialtyFormError');
+    form.hidden = false;
+    errorMessage.hidden = true;
+    errorMessage.textContent = '';
+    document.getElementById('adminSpecialtiesNotice').textContent = '';
+    form.elements.name.focus();
+  });
+  document.getElementById('adminSpecialtyCancelButton')?.addEventListener('click', () => {
+    const form = document.getElementById('adminSpecialtyForm');
+    form.reset();
+    form.hidden = true;
+    document.getElementById('adminSpecialtyFormError').hidden = true;
+  });
+  document.getElementById('adminSpecialtyForm')?.addEventListener('submit', createAdminSpecialty);
+  document.getElementById('adminSpecialtiesBody')?.addEventListener('click', event => {
+    const editButton = event.target.closest('.admin-specialty-edit');
+    if (editButton) {
+      openAdminSpecialtyEdit(editButton.dataset.id);
+      return;
+    }
+    const toggleButton = event.target.closest('.admin-specialty-toggle');
+    if (toggleButton) {
+      toggleAdminSpecialtyStatus(toggleButton);
+      return;
+    }
+    const deleteButton = event.target.closest('.admin-specialty-delete');
+    if (deleteButton) deleteAdminSpecialty(deleteButton.dataset.id);
+  });
+  document.getElementById('adminSpecialtyEditForm')?.addEventListener('submit', updateAdminSpecialty);
+  document.getElementById('adminSpecialtyEditCancel')?.addEventListener('click', () => {
+    document.getElementById('adminSpecialtyEditDialog').close();
+  });
+  document.getElementById('adminSpecialtiesStatus')?.addEventListener('click', event => {
+    if (event.target.id === 'adminSpecialtiesRetry') loadAdminSpecialties();
+  });
+
   document.getElementById('adminDoctorAddButton')?.addEventListener('click', () => {
     const form = document.getElementById('adminDoctorForm');
     const errorMessage = document.getElementById('adminDoctorFormError');
@@ -597,6 +1199,7 @@ function initAdminDashboard() {
   document.getElementById('adminDoctorSpecialtyStatus')?.addEventListener('click', event => {
     if (event.target.id === 'adminDoctorSpecialtiesRetry') loadAdminDoctorSpecialties();
   });
+
   document.getElementById('adminScheduleLoadButton')?.addEventListener('click', loadAdminShifts);
   document.getElementById('adminScheduleCreateForm')?.addEventListener('submit', createAdminShift);
   document.getElementById('adminSchedulesBody')?.addEventListener('click', event => {
