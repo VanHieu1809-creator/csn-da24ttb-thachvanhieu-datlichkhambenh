@@ -1,4 +1,35 @@
 // Chuyển đổi giữa các giao diện công khai.
+function setMobileMenuOpen(isOpen) {
+  const header = document.querySelector('.header-inner');
+  const content = document.getElementById('headerContent');
+  const toggle = document.getElementById('mobileMenuToggle');
+  if (!header || !content || !toggle) return;
+
+  header.classList.toggle('menu-open', isOpen);
+  content.classList.toggle('show', isOpen);
+  toggle.setAttribute('aria-expanded', String(isOpen));
+  toggle.setAttribute('aria-label', isOpen ? 'Đóng menu' : 'Mở menu');
+  if (!isOpen) setAboutDropdownOpen(false);
+  const icon = toggle.querySelector('i');
+  icon?.classList.toggle('fa-bars', !isOpen);
+  icon?.classList.toggle('fa-xmark', isOpen);
+}
+
+function setAboutDropdownOpen(isOpen) {
+  const dropdown = document.getElementById('aboutDropdown');
+  const toggle = document.getElementById('aboutMenuToggle');
+  if (!dropdown || !toggle) return;
+
+  dropdown.classList.toggle('open', isOpen);
+  if (isOpen) dropdown.classList.remove('dismissed');
+  toggle.setAttribute('aria-expanded', String(isOpen));
+}
+
+function closeHeaderMenus() {
+  setMobileMenuOpen(false);
+  setAboutDropdownOpen(false);
+}
+
 function switchView(viewName) {
   const targetView = document.getElementById(`view-${viewName}`);
   if (!targetView) {
@@ -14,7 +45,7 @@ function switchView(viewName) {
     link.classList.toggle('active', link.dataset.view === viewName);
   });
 
-  document.getElementById('mainNav')?.classList.remove('show');
+  closeHeaderMenus();
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
 }
@@ -90,8 +121,12 @@ function renderDoctorCard(doctor) {
   const name = escapeDoctorMarkup(doctor.full_name);
   const specialtyData = systemSpecialties.find(item => item.id === doctor.specialty_id);
   const specialtyPresentation = SPECIALTY_PRESENTATION[doctor.specialty_id] || {};
-  const specialty = escapeDoctorMarkup(specialtyPresentation.label || specialtyData?.name || doctor.specialty_name);
-  const specialtyIcon = escapeDoctorMarkup(specialtyPresentation.icon || 'fa-stethoscope');
+  const specialtyName = specialtyPresentation.label || specialtyData?.name || doctor.specialty_name;
+  const specialty = escapeDoctorMarkup(specialtyName);
+  const specialtyIcon = renderSpecialtyIcon({
+    ...specialtyData,
+    name: specialtyName
+  });
   const description = escapeDoctorMarkup(preventOrphanWord(doctor.bio));
   const room = escapeDoctorMarkup(doctor.room);
   const experience = escapeDoctorMarkup(doctor.experience_years);
@@ -104,7 +139,7 @@ function renderDoctorCard(doctor) {
         <span class="doctor-avatar-label">Ảnh minh họa</span>
       </div>
       <div class="doctor-card-content">
-        <span class="doctor-spec-tag"><i class="fa-solid ${specialtyIcon}" aria-hidden="true"></i>${specialty}</span>
+        <span class="doctor-spec-tag">${specialtyIcon}${specialty}</span>
         <h3 class="doctor-name">${name}</h3>
         <p class="doctor-bio">${description}</p>
         <div class="doctor-meta-list">
@@ -197,10 +232,11 @@ function renderSpecialtyCards() {
   }
   grid.innerHTML = systemSpecialties.map(specialty => {
     const presentation = SPECIALTY_PRESENTATION[specialty.id] || {};
+    const specialtyName = presentation.label || specialty.name;
     return `
       <div class="specialty-card" style="align-items:center;">
-        <div class="specialty-icon" style="margin-bottom:10px;"><i class="fa-solid ${escapeDoctorMarkup(presentation.icon || 'fa-stethoscope')}" aria-hidden="true"></i></div>
-        <h3 class="specialty-name">${escapeDoctorMarkup(presentation.label || specialty.name)}</h3>
+        <div class="specialty-icon" style="margin-bottom:10px;">${renderSpecialtyIcon({ ...specialty, name: specialtyName })}</div>
+        <h3 class="specialty-name">${escapeDoctorMarkup(specialtyName)}</h3>
         <p class="specialty-desc">${escapeDoctorMarkup(preventOrphanWord(specialty.description || ''))}</p>
         <button type="button" class="specialty-action" data-home-doctor-specialty="${escapeDoctorMarkup(specialty.id)}">Xem bác sĩ <span aria-hidden="true">→</span></button>
       </div>
@@ -225,7 +261,8 @@ function populateDoctorFilters() {
       <li><a href="#" class="active" data-spec=""><i class="fa-solid fa-border-all" aria-hidden="true"></i> Tất cả</a></li>
       ${systemSpecialties.map(specialty => {
         const presentation = SPECIALTY_PRESENTATION[specialty.id] || {};
-        return `<li><a href="#" data-spec="${escapeDoctorMarkup(specialty.id)}"><i class="fa-solid ${escapeDoctorMarkup(presentation.icon || 'fa-stethoscope')}" aria-hidden="true"></i> ${escapeDoctorMarkup(presentation.label || specialty.name)}</a></li>`;
+        const specialtyName = presentation.label || specialty.name;
+        return `<li><a href="#" data-spec="${escapeDoctorMarkup(specialty.id)}">${renderSpecialtyIcon({ ...specialty, name: specialtyName })} ${escapeDoctorMarkup(specialtyName)}</a></li>`;
       }).join('')}
     `;
   }
@@ -464,6 +501,65 @@ function renderHeroCalendar(selectedDate = new Date()) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  const headerInner = document.querySelector('.header-inner');
+  const mobileToggle = document.getElementById('mobileMenuToggle');
+  const aboutDropdown = document.getElementById('aboutDropdown');
+  const aboutToggle = document.getElementById('aboutMenuToggle');
+  const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+  mobileToggle?.addEventListener('click', () => {
+    setMobileMenuOpen(mobileToggle.getAttribute('aria-expanded') !== 'true');
+  });
+
+  aboutDropdown?.addEventListener('pointerenter', () => {
+    if (canHover.matches) {
+      aboutDropdown.classList.remove('dismissed');
+      setAboutDropdownOpen(true);
+    }
+  });
+  aboutDropdown?.addEventListener('pointerleave', () => {
+    if (canHover.matches) {
+      aboutDropdown.classList.remove('dismissed');
+      if (!aboutDropdown.contains(document.activeElement)) {
+        setAboutDropdownOpen(false);
+      }
+    }
+  });
+  aboutDropdown?.addEventListener('focusin', () => {
+    setAboutDropdownOpen(true);
+  });
+  aboutDropdown?.addEventListener('focusout', event => {
+    if (!aboutDropdown.contains(event.relatedTarget)) {
+      window.setTimeout(() => {
+        if (!aboutDropdown.matches(':hover') && !aboutDropdown.contains(document.activeElement)) {
+          setAboutDropdownOpen(false);
+        }
+      }, 0);
+    }
+  });
+
+  document.addEventListener('click', event => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+
+    if (target.closest('#mainNav a')) setMobileMenuOpen(false);
+    if (!aboutDropdown?.contains(target)) setAboutDropdownOpen(false);
+    if (headerInner?.classList.contains('menu-open') && !headerInner.contains(target)) {
+      setMobileMenuOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const mobileOpen = mobileToggle?.getAttribute('aria-expanded') === 'true';
+    const dropdownOpen = aboutToggle?.getAttribute('aria-expanded') === 'true';
+    if (!mobileOpen && !dropdownOpen) return;
+
+    closeHeaderMenus();
+    if (dropdownOpen && !mobileOpen) aboutDropdown?.classList.add('dismissed');
+    (mobileOpen ? mobileToggle : aboutToggle)?.focus();
+  });
+
   const calendarDays = document.getElementById('heroCalendarDays');
   calendarDays?.addEventListener('click', event => {
     const dayButton = event.target.closest('[data-hero-calendar-date]');
@@ -496,6 +592,8 @@ document.addEventListener('DOMContentLoaded', () => {
     switchView(requestedView);
   } else if (params.get('action') === 'booking') {
     startBooking();
+  } else if (params.get('section') === 'booking') {
+    scrollToHomeSection('dat-lich-kham');
   } else if (params.get('section') === 'lookup') {
     scrollToHomeSection('tra-cuu-lich-hen', 'lookup');
   }

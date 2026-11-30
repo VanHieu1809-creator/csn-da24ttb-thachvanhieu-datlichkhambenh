@@ -73,13 +73,20 @@ async function getDashboardStats(req, res) {
 
         // Thống kê số lượng lịch hẹn theo 7 ngày gần nhất để vẽ biểu đồ đường
         const [dailyRows] = await pool.execute(`
-            SELECT appointment_date, COUNT(*) AS count
+            SELECT DATE_FORMAT(appointment_date, '%Y-%m-%d') AS appointment_date, COUNT(*) AS count
             FROM appointments
             WHERE appointment_date >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
-              AND appointment_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)
+              AND appointment_date <= CURDATE()
             GROUP BY appointment_date
             ORDER BY appointment_date ASC
-            LIMIT 7
+        `);
+
+        const [specialtyRows] = await pool.execute(`
+            SELECT s.name AS specialty_name, COUNT(a.id) AS count
+            FROM specialties s
+            LEFT JOIN appointments a ON a.specialty_id = s.id
+            GROUP BY s.id, s.name
+            ORDER BY s.id ASC
         `);
 
         const [recent] = await pool.execute(`
@@ -115,6 +122,7 @@ async function getDashboardStats(req, res) {
                 },
                 appointment_hold_minutes: HOLD_MINUTES,
                 daily_chart: dailyRows,
+                specialty_chart: specialtyRows,
                 recent_appointments: formattedRecent
             }
         });
@@ -275,6 +283,111 @@ async function createDoctor(req, res) {
         await connection.rollback();
         connection.release();
         return res.status(500).json({ success: false, message: 'Email bác sĩ đã tồn tại hoặc dữ liệu không hợp lệ.' });
+    }
+}
+
+async function updateDoctor(req, res) {
+    const doctorId = Number(req.params.id);
+    if (!Number.isInteger(doctorId) || doctorId < 1) {
+        return res.status(400).json({ success: false, message: 'Mã bác sĩ không hợp lệ.' });
+    }
+
+    const {
+        full_name,
+        email,
+        password,
+        specialty_id,
+        degree,
+        phone,
+        room_number,
+        experience_years,
+        bio
+    } = req.body || {};
+
+    const cleanName = String(full_name || '')
+        .replace(/^(BS\.CKII|BS\.CKI|ThS\.BS|TS\.BS|BS)\s+/i, '')
+        .trim();
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPhone = String(phone || '').trim();
+    const cleanRoom = String(room_number || '').trim();
+    const cleanDegree = String(degree || '').trim() || 'BS.CKI';
+    const cleanBio = String(bio || '').trim();
+    const specialtyId = Number(specialty_id);
+    const expYears = experience_years === '' || experience_years === undefined || experience_years === null
+        ? 5
+        : Number(experience_years);
+    const newPassword = String(password || '').trim();
+
+    if (!cleanName || !cleanEmail || !Number.isInteger(specialtyId) || specialtyId < 1 || !cleanPhone || !cleanRoom) {
+        return res.status(400).json({ success: false, message: 'Vui lòng điền đầy đủ thông tin bắt buộc của bác sĩ.' });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return res.status(400).json({ success: false, message: 'Định dạng email không hợp lệ.' });
+    }
+    if (!Number.isInteger(expYears) || expYears < 0 || expYears > 80) {
+        return res.status(400).json({ success: false, message: 'Số năm kinh nghiệm phải là số nguyên từ 0 đến 80.' });
+    }
+    if (newPassword && newPassword.length < 6) {
+        return res.status(400).json({ success: false, message: 'Mật khẩu mới phải có ít nhất 6 ký tự.' });
+    }
+
+    let connection;
+    let transactionStarted = false;
+    try {
+        connection = await pool.getConnection();
+        const [[existingDoctor]] = await connection.execute(
+            'SELECT id, user_id FROM doctors WHERE id = ? LIMIT 1',
+            [doctorId]
+        );
+        if (!existingDoctor) {
+            return res.status(404).json({ success: false, message: 'Không tìm thấy hồ sơ bác sĩ.' });
+        }
+
+        const [[specialty]] = await connection.execute(
+            'SELECT id FROM specialties WHERE id = ? LIMIT 1',
+            [specialtyId]
+        );
+        if (!specialty) {
+            return res.status(400).json({ success: false, message: 'Chuyên khoa được chọn không tồn tại.' });
+        }
+
+        await connection.beginTransaction();
+        transactionStarted = true;
+
+        if (newPassword) {
+            const hash = await bcrypt.hash(newPassword, 10);
+            await connection.execute(
+                'UPDATE users SET full_name = ?, email = ?, password_hash = ? WHERE id = ?',
+                [cleanName, cleanEmail, hash, existingDoctor.user_id]
+            );
+        } else {
+            await connection.execute(
+                'UPDATE users SET full_name = ?, email = ? WHERE id = ?',
+                [cleanName, cleanEmail, existingDoctor.user_id]
+            );
+        }
+
+        await connection.execute(
+            `UPDATE doctors
+             SET specialty_id = ?, degree = ?, phone = ?, room_number = ?, experience_years = ?, bio = ?
+             WHERE id = ?`,
+            [specialtyId, cleanDegree, cleanPhone, cleanRoom, expYears, cleanBio, doctorId]
+        );
+
+        await connection.commit();
+        transactionStarted = false;
+        return res.json({ success: true, message: 'Cập nhật thông tin bác sĩ thành công.' });
+    } catch (error) {
+        if (connection && transactionStarted) {
+            await connection.rollback();
+        }
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({ success: false, message: 'Email này đã được sử dụng bởi tài khoản khác.' });
+        }
+        console.error('Lỗi cập nhật bác sĩ:', error.message);
+        return res.status(500).json({ success: false, message: 'Không thể cập nhật thông tin bác sĩ.' });
+    } finally {
+        if (connection) connection.release();
     }
 }
 
@@ -779,6 +892,7 @@ module.exports = {
     deleteSpecialty,
     getAllDoctorsAdmin,
     createDoctor,
+    updateDoctor,
     toggleDoctorActive,
     getShiftsAdmin,
     createShift,

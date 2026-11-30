@@ -23,9 +23,9 @@
     </div>
   </header>
 
-  <section class="section-padding">
+  <section class="section-padding login-section">
     <div class="container">
-      <div class="confirm-box" style="max-width:440px; text-align:left;">
+      <div class="confirm-box login-card" style="max-width:440px; text-align:left;">
         <h2 style="font-size:22px; font-weight:800; color:var(--primary-dark); margin-bottom:6px;">Đăng nhập hệ thống</h2>
         <p style="font-size:13px; color:var(--text-secondary); margin-bottom:20px;">Dành cho bác sĩ và quản trị viên.</p>
 
@@ -36,8 +36,15 @@
           </div>
           <div class="form-group" style="margin-bottom:20px;">
             <label for="loginPass">Mật khẩu</label>
-            <input type="password" id="loginPass" class="form-control" placeholder="Nhập mật khẩu" autocomplete="current-password" required>
-            <button type="button" id="togglePassword" aria-pressed="false" style="margin-top:8px; padding:0; border:0; background:none; color:var(--primary); font:inherit; font-size:12px; cursor:pointer;">Hiện mật khẩu</button>
+            <div class="login-password-input-wrap">
+              <input type="password" id="loginPass" class="form-control login-password-input" placeholder="Nhập mật khẩu" autocomplete="current-password" required>
+              <button type="button" id="togglePassword" class="login-password-toggle" aria-label="Hiện mật khẩu" aria-pressed="false" aria-controls="loginPass">
+                <i class="fa-regular fa-eye" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+          <div class="login-forgot-row">
+            <button type="button" id="forgotPasswordButton" class="login-forgot-button">Quên mật khẩu?</button>
           </div>
           <p id="loginMessage" role="alert" aria-live="polite" hidden style="margin:0 0 14px; color:var(--danger); font-size:13px;"></p>
           <button type="submit" class="btn btn-primary" style="width:100%;">Đăng nhập</button>
@@ -46,12 +53,44 @@
     </div>
   </section>
 
+  <dialog id="forgotPasswordModal" class="login-help-modal" aria-labelledby="forgotPasswordTitle">
+    <div class="login-help-modal-content">
+      <div class="login-help-modal-header">
+        <div class="login-help-modal-icon" aria-hidden="true">
+          <i class="fa-solid fa-lock"></i>
+        </div>
+        <button type="button" class="login-help-close" data-modal-close aria-label="Đóng">×</button>
+      </div>
+      <h2 id="forgotPasswordTitle">Quên mật khẩu?</h2>
+      <p class="login-help-description">Tài khoản đăng nhập dành cho bác sĩ và quản trị viên do bộ phận quản trị hệ thống cấp. Vui lòng liên hệ Quản trị viên để được hỗ trợ đặt lại mật khẩu:</p>
+      <div class="login-help-contact">
+        <div class="login-help-contact-row">
+          <span>Email hỗ trợ</span>
+          <a href="mailto:admin@hieutam.vn">admin@hieutam.vn</a>
+        </div>
+        <div class="login-help-contact-row">
+          <span>Hotline nội bộ</span>
+          <a href="tel:02941234567">0294 123 45 67</a>
+        </div>
+        <div class="login-help-contact-row">
+          <span>Giờ hỗ trợ</span>
+          <span>Thứ 2 – Thứ 7 (08:00 – 17:00)</span>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary login-help-confirm" data-modal-close>Đã hiểu</button>
+    </div>
+  </dialog>
+
   <script src="js/api.js"></script>
   <script>
     const loginForm = document.getElementById('loginForm');
     const loginMessage = document.getElementById('loginMessage');
     const passwordInput = document.getElementById('loginPass');
     const togglePassword = document.getElementById('togglePassword');
+    const passwordIcon = togglePassword.querySelector('i');
+    const forgotPasswordButton = document.getElementById('forgotPasswordButton');
+    const forgotPasswordModal = document.getElementById('forgotPasswordModal');
+    let lastFocusedElement = null;
     let loginInProgress = false;
 
     function showLoginMessage(message) {
@@ -62,8 +101,37 @@
     togglePassword.addEventListener('click', () => {
       const showPassword = passwordInput.type === 'password';
       passwordInput.type = showPassword ? 'text' : 'password';
-      togglePassword.textContent = showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu';
+      togglePassword.setAttribute('aria-label', showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
       togglePassword.setAttribute('aria-pressed', String(showPassword));
+      passwordIcon.className = showPassword ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+    });
+
+    forgotPasswordButton.addEventListener('click', () => {
+      lastFocusedElement = document.activeElement;
+      forgotPasswordModal.showModal();
+      forgotPasswordModal.querySelector('[data-modal-close]').focus();
+    });
+
+    forgotPasswordModal.querySelectorAll('[data-modal-close]').forEach(button => {
+      button.addEventListener('click', () => forgotPasswordModal.close());
+    });
+
+    forgotPasswordModal.addEventListener('click', event => {
+      if (event.target !== forgotPasswordModal) return;
+      const bounds = forgotPasswordModal.getBoundingClientRect();
+      if (
+        event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom
+      ) {
+        forgotPasswordModal.close();
+      }
+    });
+
+    forgotPasswordModal.addEventListener('close', () => {
+      lastFocusedElement?.focus();
+      lastFocusedElement = null;
     });
 
     if (new URLSearchParams(window.location.search).get('reason') === 'session') {

@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="css/about.css">
 </head>
 <body class="about-page">
-  <header class="site-header">
+  <header class="site-header site-header--main">
     <div class="container header-inner">
       <a class="brand-logo" href="index.html" aria-label="Hiếu Tâm Clinic - Trang chủ">
         <span class="brand-icon-heart" aria-hidden="true">
@@ -23,25 +23,39 @@
         </span>
       </a>
 
-      <nav class="main-nav" id="mainNav" aria-label="Điều hướng chính">
-        <a class="nav-link" href="index.html">Trang chủ</a>
-        <a class="nav-link active" href="about.html" aria-current="page">Giới thiệu</a>
-        <a class="nav-link" href="index.html?view=specialties">Chuyên khoa</a>
-        <a class="nav-link" href="index.html?view=doctors">Đội ngũ bác sĩ</a>
-        <a class="nav-btn-book" href="index.html?action=booking">Đặt lịch khám</a>
-        <a class="nav-link" href="index.html?section=lookup">Tra cứu lịch hẹn</a>
-        <a class="nav-link" href="#lien-he">Liên hệ</a>
-      </nav>
+      <div class="header-content" id="mainNav">
+        <nav class="header-nav" aria-label="Điều hướng chính">
+          <a class="nav-link" href="index.html">Trang chủ</a>
+          <div class="nav-dropdown" id="aboutDropdown">
+            <a href="about.html" class="nav-link nav-dropdown-trigger active" id="aboutMenuToggle" aria-current="page" aria-expanded="false" aria-controls="aboutSubmenu">
+              Giới thiệu
+            </a>
+            <div class="nav-dropdown-menu" id="aboutSubmenu" aria-labelledby="aboutMenuToggle">
+              <a href="#about-story" class="nav-dropdown-item">Về Hiếu Tâm Clinic</a>
+              <a href="index.html?section=booking" class="nav-dropdown-item">Quy trình đặt lịch khám</a>
+              <a href="#lien-he" class="nav-dropdown-item">Địa chỉ &amp; Giờ làm việc</a>
+            </div>
+          </div>
+          <a class="nav-link" href="index.html?view=specialties">Chuyên khoa</a>
+          <a class="nav-link" href="index.html?view=doctors">Đội ngũ bác sĩ</a>
+          <a class="nav-link" href="index.html?section=lookup">Tra cứu lịch hẹn</a>
+          <a class="nav-link" href="#lien-he">Liên hệ</a>
+        </nav>
 
-      <div class="header-actions">
-        <button class="search-plain-btn" type="button" title="Tìm kiếm" aria-label="Tìm kiếm" onclick="window.location.href='index.html?view=doctors'">
-          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-        </button>
-        <a class="btn-login-rect" href="login.html">Đăng nhập</a>
-        <button class="mobile-toggle" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="mainNav">
-          <i class="fa-solid fa-bars" aria-hidden="true"></i>
-        </button>
+        <div class="header-actions">
+          <button class="search-plain-btn" type="button" title="Tìm kiếm" aria-label="Tìm kiếm" onclick="window.location.href='index.html?view=doctors'">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          </button>
+          <a class="nav-btn-book" href="index.html?action=booking">
+            Đặt lịch khám <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+          </a>
+          <a class="btn-login-rect" href="login.html">Đăng nhập</a>
+        </div>
       </div>
+
+      <button type="button" class="mobile-toggle" id="mobileMenuToggle" aria-label="Mở menu" aria-controls="mainNav" aria-expanded="false">
+        <i class="fa-solid fa-bars" aria-hidden="true"></i>
+      </button>
     </div>
   </header>
 

@@ -3,15 +3,61 @@ const API_BASE = (window.location.port === '5500' || window.location.protocol ==
   : '/api';
 
 const SPECIALTY_PRESENTATION = {
-  1: { icon: 'fa-notes-medical', label: 'Nội tổng quát' },
-  2: { icon: 'fa-heart-pulse', label: 'Tim mạch' },
-  3: { icon: 'fa-baby', label: 'Nhi khoa' },
-  4: { icon: 'fa-ear-listen', label: 'Tai mũi họng' },
-  5: { icon: 'fa-hand-dots', label: 'Da liễu' },
-  6: { icon: 'fa-person-pregnant', label: 'Sản phụ khoa' },
-  7: { icon: 'fa-bone', label: 'Cơ xương khớp' },
-  8: { icon: 'fa-eye', label: 'Mắt' }
+  1: { label: 'Nội tổng quát' },
+  2: { label: 'Tim mạch' },
+  3: { label: 'Nhi khoa' },
+  4: { label: 'Tai mũi họng' },
+  5: { label: 'Da liễu' },
+  6: { label: 'Sản phụ khoa' },
+  7: { label: 'Cơ xương khớp' },
+  8: { label: 'Mắt' }
 };
+
+const SPECIALTY_ICON_FILES = new Set([
+  'noi-tong-quat.svg',
+  'tim-mach.svg',
+  'san-phu-khoa.svg',
+  'co-xuong-khop.svg',
+  'da-lieu.svg',
+  'nhi-khoa.svg',
+  'tai-mui-hong.svg',
+  'mat.svg'
+]);
+
+const SPECIALTY_ICON_BY_NAME = {
+  'noi tong quat': 'noi-tong-quat.svg',
+  'tim mach': 'tim-mach.svg',
+  'san phu khoa': 'san-phu-khoa.svg',
+  'co xuong khop': 'co-xuong-khop.svg',
+  'da lieu': 'da-lieu.svg',
+  'nhi khoa': 'nhi-khoa.svg',
+  'tai mui hong': 'tai-mui-hong.svg',
+  'mat': 'mat.svg'
+};
+
+function renderSpecialtyIcon(specialty) {
+  const name = String(specialty?.name || '');
+  const iconName = String(specialty?.icon_name || '').trim().toLowerCase();
+  const normalizedName = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLocaleLowerCase('vi')
+    .trim();
+  const iconFile = SPECIALTY_ICON_FILES.has(iconName)
+    ? iconName
+    : SPECIALTY_ICON_BY_NAME[normalizedName] || 'noi-tong-quat.svg';
+  const alt = name.replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+
+  return `<img src="images/icons/${iconFile}" alt="${alt}" class="specialty-svg-icon" onerror="this.onerror=null;this.src='images/icons/noi-tong-quat.svg'">`;
+}
 
 function clearAuthSession() {
   localStorage.removeItem('token');

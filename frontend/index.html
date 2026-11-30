@@ -569,9 +569,9 @@
 <body>
 
   <!-- KHU VỰC 1: HEADER -->
-  <header class="site-header">
+  <header class="site-header site-header--main">
     <div class="container header-inner">
-      <div class="brand-logo" onclick="switchView('home')">
+      <a class="brand-logo" href="#view-home" onclick="event.preventDefault(); switchView('home')" aria-label="Hiếu Tâm Clinic - Trang chủ">
         <div class="brand-icon-heart">
           <img class="brand-mark" src="images/logo-icon.png" alt="Logo Hiếu Tâm Clinic" width="44" height="54">
         </div>
@@ -579,29 +579,41 @@
           <span class="brand-name">Hiếu Tâm</span>
           <span class="brand-sub">CLINIC</span>
         </div>
+      </a>
+
+      <div class="header-content" id="headerContent">
+        <nav class="main-nav" id="mainNav" aria-label="Điều hướng chính">
+          <a class="nav-link active" data-view="home" onclick="switchView('home')">Trang chủ</a>
+          <div class="nav-dropdown" id="aboutDropdown">
+            <a href="about.html" class="nav-link nav-dropdown-trigger" id="aboutMenuToggle" aria-expanded="false" aria-controls="aboutSubmenu">
+              Giới thiệu
+            </a>
+            <div class="nav-dropdown-menu" id="aboutSubmenu" aria-labelledby="aboutMenuToggle">
+              <a href="about.html" class="nav-dropdown-item">Về Hiếu Tâm Clinic</a>
+              <a href="#dat-lich-kham" class="nav-dropdown-item" onclick="event.preventDefault(); scrollToHomeSection('dat-lich-kham')">Quy trình đặt lịch khám</a>
+              <a href="#lien-he" class="nav-dropdown-item">Địa chỉ &amp; Giờ làm việc</a>
+            </div>
+          </div>
+          <a class="nav-link" data-view="specialties" onclick="switchView('specialties')">Chuyên khoa</a>
+          <a class="nav-link" data-view="doctors" onclick="switchView('doctors')">Đội ngũ bác sĩ</a>
+          <a href="#tra-cuu-lich-hen" class="nav-link" data-view="lookup" onclick="event.preventDefault(); scrollToHomeSection('tra-cuu-lich-hen', 'lookup')">Tra cứu lịch hẹn</a>
+          <a class="nav-link" href="#lien-he">Liên hệ</a>
+        </nav>
+
+        <div class="header-actions">
+          <button type="button" class="search-plain-btn" aria-label="Tìm kiếm bác sĩ" onclick="switchView('doctors')">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="nav-btn-book" onclick="startBooking()">
+            Đặt lịch khám <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+          </button>
+          <a class="btn-login-rect" id="headerLoginBtn" href="login.html">Đăng nhập</a>
+        </div>
       </div>
 
-      <nav class="main-nav" id="mainNav">
-        <a class="nav-link active" data-view="home" onclick="switchView('home')">Trang chủ</a>
-        <a class="nav-link" href="about.html">Giới thiệu</a>
-        <a class="nav-link" data-view="specialties" onclick="switchView('specialties')">Chuyên khoa</a>
-        <a class="nav-link" data-view="doctors" onclick="switchView('doctors')">Đội ngũ bác sĩ</a>
-        <a href="#dat-lich-kham" class="nav-btn-book" onclick="event.preventDefault(); startBooking()">Đặt lịch khám</a>
-        <a href="#tra-cuu-lich-hen" class="nav-link" data-view="lookup" onclick="event.preventDefault(); scrollToHomeSection('tra-cuu-lich-hen', 'lookup')">Tra cứu lịch hẹn</a>
-        <a class="nav-link" href="#lien-he">Liên hệ</a>
-      </nav>
-
-      <div class="header-actions">
-        <button class="search-plain-btn" title="Tìm kiếm" onclick="switchView('doctors')">
-          <i class="fa-solid fa-magnifying-glass"></i>
-        </button>
-        <a class="btn-login-rect" id="headerLoginBtn" href="login.html">
-          Đăng nhập
-        </a>
-        <button class="mobile-toggle" onclick="document.getElementById('mainNav').classList.toggle('show')">
-          <i class="fa-solid fa-bars"></i>
-        </button>
-      </div>
+      <button type="button" class="mobile-toggle" id="mobileMenuToggle" aria-label="Mở menu" aria-controls="headerContent" aria-expanded="false">
+        <i class="fa-solid fa-bars" aria-hidden="true"></i>
+      </button>
     </div>
   </header>
 
@@ -686,70 +698,70 @@
           <div class="home-specialty-intro">
             <div class="section-eyebrow">CHUYÊN KHOA NỔI BẬT</div>
             <h2 class="home-specialty-title">Chuyên khoa khám bệnh</h2>
-            <p class="home-specialty-copy">Chọn chuyên khoa để xem bác sĩ và các khung giờ còn&nbsp;trống.</p>
+            <p class="home-specialty-copy">Chọn chuyên khoa để xem bác&nbsp;sĩ và các khung giờ còn&nbsp;trống.</p>
             <button type="button" class="home-specialty-cta" onclick="switchView('specialties')">Xem chuyên khoa <span aria-hidden="true">→</span></button>
           </div>
 
           <div class="home-specialty-grid">
             <article class="home-specialty-card">
-              <div class="home-specialty-icon" aria-hidden="true">
-                <i class="fa-solid fa-notes-medical"></i>
+              <div class="home-specialty-icon">
+                <img src="images/icons/noi-tong-quat.svg" alt="Nội tổng quát" class="specialty-svg-icon">
               </div>
               <h3>Nội tổng quát</h3>
               <p>Chăm sóc sức khỏe toàn diện mỗi ngày.</p>
               <button type="button" class="home-specialty-link" onclick="showHomeDoctorsBySpecialty(1)">Xem bác sĩ <span aria-hidden="true">→</span></button>
             </article>
             <article class="home-specialty-card">
-              <div class="home-specialty-icon" aria-hidden="true">
-                <i class="fa-solid fa-heart-pulse"></i>
+              <div class="home-specialty-icon">
+                <img src="images/icons/tim-mach.svg" alt="Tim mạch" class="specialty-svg-icon">
               </div>
               <h3>Tim mạch</h3>
               <p>Đồng hành cùng trái tim khỏe mạnh.</p>
               <button type="button" class="home-specialty-link" onclick="showHomeDoctorsBySpecialty(2)">Xem bác sĩ <span aria-hidden="true">→</span></button>
             </article>
             <article class="home-specialty-card">
-              <div class="home-specialty-icon" aria-hidden="true">
-                <i class="fa-solid fa-person-pregnant"></i>
-              </div>
-              <h3>Sản phụ khoa</h3>
-              <p>Chăm sóc sức khỏe phụ nữ toàn diện.</p>
-              <button type="button" class="home-specialty-link" onclick="showHomeDoctorsBySpecialty(6)">Xem bác sĩ <span aria-hidden="true">→</span></button>
-            </article>
-            <article class="home-specialty-card">
-              <div class="home-specialty-icon" aria-hidden="true">
-                <i class="fa-solid fa-bone"></i>
-              </div>
-              <h3>Cơ xương khớp</h3>
-              <p>Hỗ trợ vận động linh hoạt hơn.</p>
-              <button type="button" class="home-specialty-link" onclick="showHomeDoctorsBySpecialty(7)">Xem bác sĩ <span aria-hidden="true">→</span></button>
-            </article>
-            <article class="home-specialty-card">
-              <div class="home-specialty-icon" aria-hidden="true">
-                <i class="fa-solid fa-hand-dots"></i>
-              </div>
-              <h3>Da liễu</h3>
-              <p>Chăm sóc làn da khỏe đẹp.</p>
-              <button type="button" class="home-specialty-link" onclick="showHomeDoctorsBySpecialty(5)">Xem bác sĩ <span aria-hidden="true">→</span></button>
-            </article>
-            <article class="home-specialty-card">
-              <div class="home-specialty-icon" aria-hidden="true">
-                <i class="fa-solid fa-baby"></i>
+              <div class="home-specialty-icon">
+                <img src="images/icons/nhi-khoa.svg" alt="Nhi khoa" class="specialty-svg-icon">
               </div>
               <h3>Nhi khoa</h3>
               <p>Chăm sóc trẻ yêu vững vàng lớn khôn.</p>
               <button type="button" class="home-specialty-link" onclick="showHomeDoctorsBySpecialty(3)">Xem bác sĩ <span aria-hidden="true">→</span></button>
             </article>
             <article class="home-specialty-card">
-              <div class="home-specialty-icon" aria-hidden="true">
-                <i class="fa-solid fa-ear-listen"></i>
+              <div class="home-specialty-icon">
+                <img src="images/icons/tai-mui-hong.svg" alt="Tai mũi họng" class="specialty-svg-icon">
               </div>
               <h3>Tai mũi họng</h3>
               <p>Chăm sóc tai mũi họng cho mọi lứa tuổi.</p>
               <button type="button" class="home-specialty-link" onclick="showHomeDoctorsBySpecialty(4)">Xem bác sĩ <span aria-hidden="true">→</span></button>
             </article>
             <article class="home-specialty-card">
-              <div class="home-specialty-icon" aria-hidden="true">
-                <i class="fa-solid fa-eye"></i>
+              <div class="home-specialty-icon">
+                <img src="images/icons/da-lieu.svg" alt="Da liễu" class="specialty-svg-icon">
+              </div>
+              <h3>Da liễu</h3>
+              <p>Chăm sóc làn da khỏe đẹp.</p>
+              <button type="button" class="home-specialty-link" onclick="showHomeDoctorsBySpecialty(5)">Xem bác sĩ <span aria-hidden="true">→</span></button>
+            </article>
+            <article class="home-specialty-card">
+              <div class="home-specialty-icon">
+                <img src="images/icons/san-phu-khoa.svg" alt="Sản phụ khoa" class="specialty-svg-icon">
+              </div>
+              <h3>Sản phụ khoa</h3>
+              <p>Chăm sóc sức khỏe phụ nữ toàn diện.</p>
+              <button type="button" class="home-specialty-link" onclick="showHomeDoctorsBySpecialty(6)">Xem bác sĩ <span aria-hidden="true">→</span></button>
+            </article>
+            <article class="home-specialty-card">
+              <div class="home-specialty-icon">
+                <img src="images/icons/co-xuong-khop.svg" alt="Cơ xương khớp" class="specialty-svg-icon">
+              </div>
+              <h3>Cơ xương khớp</h3>
+              <p>Hỗ trợ vận động linh hoạt hơn.</p>
+              <button type="button" class="home-specialty-link" onclick="showHomeDoctorsBySpecialty(7)">Xem bác sĩ <span aria-hidden="true">→</span></button>
+            </article>
+            <article class="home-specialty-card">
+              <div class="home-specialty-icon">
+                <img src="images/icons/mat.svg" alt="Mắt" class="specialty-svg-icon">
               </div>
               <h3>Mắt</h3>
               <p>Chăm sóc đôi mắt sáng khỏe.</p>
@@ -952,7 +964,7 @@
       <div class="container">
         <div class="cta-banner">
           <div class="cta-icon">
-            <svg viewBox="0 0 48 48" fill="none"><path d="M43.5 16.5c0 6.627-5.373 12-12 12h-5c-.238 0-.463-.04-.696-.07-.784-.102-1.373-.102-2.157 0-.233.03-.458.07-.696.07h-5c-6.627 0-12-5.373-12-12 0-4.868 2.827-9.107 7-11.121v-2.879c0-4.142 1.58-7.922 4.121-10.461a12.94 12.94 0 0 1 3.558-1.919 13 13 0 0 1 2.24-.227c1.014 0 2.011.12 2.983.343a13 13 0 0 1 2.098.732c1.137.475 2.196 1.084 3.143 1.811l.315.242c.816.626 1.566 1.34 2.236 2.138.372.441.687.927.938 1.443a11 11 0 0 1 .672 1.636c.089.276.147.564.147.858 0 .622-.101 1.23-.274 1.819-.188.637-.458 1.236-.776 1.793-.324.566-.694 1.085-1.101 1.542-.395.445-.81.847-1.237 1.207l-.143.12c-.461.389-.952.72-1.464.984-.462.238-.943.434-1.423.592l-.084.027c-.462.151-.935.26-1.41.335a14 14 0 0 1-2.37.186c-.416 0-.825-.026-1.231-.069a13 13 0 0 1-1.642-.215l-.043-.018a13 13 0 0 1-1.77-.381l-.103-.03c-.637-.194-1.248-.442-1.828-.733a13 13 0 0 1-1.764-.811c-.312-.166-.593-.354-.872-.545a14 14 0 0 1-1.482-1.038c-.187-.155-.35-.324-.52-.488a13 13 0 0 1-1.396-1.367c-.122-.136-.226-.282-.339-.423a13 13 0 0 1-.943-1.224c-.094-.145-.165-.298-.247-.447a13 13 0 0 1-.584-1.342c-.061-.165-.098-.335-.143-.502a13 13 0 0 1-.329-1.26c-.034-.154-.044-.309-.061-.465a13 13 0 0 1-.078-1.113c0-.445.023-.887.058-1.325.018-.225.05-.447.082-.67a13 13 0 0 1 .28-1.471c.079-.327.178-.648.29-.964q.162-.457.361-.899c.098-.22.205-.434.315-.648.116-.225.239-.444.367-.661.115-.194.237-.381.364-.568.147-.216.299-.426.458-.629.137-.176.279-.345.426-.511.14-.16.284-.312.432-.46.166-.167.336-.326.513-.478.185-.158.374-.308.57-.448.214-.153.432-.297.656-.429.228-.134.46-.257.697-.367.25-.116.504-.216.764-.306.279-.097.562-.175.85-.244.295-.073.594-.128.897-.172.437-.063.878-.102 1.327-.102h5c.449 0 .89.039 1.327.102.295.045.59.1.897.172.288.069.572.147.85.244.26.09.514.19.764.306.236.11.443.234.656.429.196.14.385.29.57.448.177.152.347.311.513.478.148.148.292.3.432.46.147.166.289.335.426.511.159.203.311.413.458.629.127.187.249.374.364.568.128.217.251.436.367.661.11.214.219.428.315.648q.199.442.361.899c.112.316.211.637.29.964a13 13 0 0 1 .28 1.471c.032.223.064.445.082.67.035.438.058.88.058 1.325 0 .154-.014.305-.032.457a13 13 0 0 1-.143.502c-.063.21-.136.413-.213.613a13 13 0 0 1-.247.447c-.113.141-.217.287-.339.423a13 13 0 0 1-.943 1.224c-.113.141-.217.287-.339.423a13 13 0 0 1-1.396 1.367c-.17.164-.333.333-.52.488a14 14 0 0 1-1.482 1.038c-.279.191-.56.379-.872.545a13 13 0 0 1-1.764.811c-.58.291-1.191.539-1.828.733l-.103.03a13 13 0 0 1-1.77.381l-.043.018a13 13 0 0 1-1.642.215c-.406.043-.815.069-1.231.069a14 14 0 0 1-2.37-.186c-.475-.075-.948-.184-1.41-.335l-.084-.027c-.48-.158-.961-.354-1.423-.592-.512-.264-1.003-.595-1.464-.984l-.143-.12c-.427-.36-.842-.762-1.237-1.207-.407-.457-.777-.976-1.101-1.542-.318-.557-.588-1.156-.776-1.793-.173-.589-.274-1.197-.274-1.819 0-.294.058-.582.147-.858a11 11 0 0 1 .672-1.636c.251-.516.566-1.002.938-1.443.67-.798 1.42-1.512 2.236-2.138l.315-.242c.947-.727 2.006-1.336 3.143-1.811a13 13 0 0 1 2.098-.732c.972-.223 1.969-.343 2.983-.343a13 13 0 0 1 2.24.227c1.141.499 2.192 1.11 3.099 1.809a12.94 12.94 0 0 1 3.558 1.919c2.541 2.539 4.121 6.319 4.121 10.461v2.879c-4.173 2.014-7 6.253-7 11.121Z" fill=\"#fff\"/></svg>
+            <svg viewBox="0 0 48 48" fill="none"><path d="M43.5 16.5c0 6.627-5.373 12-12 12h-5c-.238 0-.463-.04-.696-.07-.784-.102-1.373-.102-2.157 0-.233.03-.458.07-.696.07h-5c-6.627 0-12-5.373-12-12 0-4.868 2.827-9.107 7-11.121v-2.879c0-4.142 1.58-7.922 4.121-10.461a12.94 12.94 0 0 1 3.558-1.919 13 13 0 0 1 2.24-.227c1.014 0 2.011.12 2.983.343a13 13 0 0 1 2.098.732c1.137.475 2.196 1.084 3.143 1.811l.315.242c.816.626 1.566 1.34 2.236 2.138.372.441.687.927.938 1.443a11 11 0 0 1 .672 1.636c.089.276.147.564.147.858 0 .622-.101 1.23-.274 1.819-.188.637-.458 1.236-.776 1.793-.324.566-.694 1.085-1.101 1.542-.395.445-.81.847-1.237 1.207l-.143.12c-.461.389-.952.72-1.464.984-.462.238-.943.434-1.423.592l-.084.027c-.462.151-.935.26-1.41.335a14 14 0 0 1-2.37.186c-.416 0-.825-.026-1.231-.069a13 13 0 0 1-1.642-.215l-.043-.018a13 13 0 0 1-1.77-.381l-.103-.03c-.637-.194-1.248-.442-1.828-.733a13 13 0 0 1-1.764-.811c-.312-.166-.593-.354-.872-.545a14 14 0 0 1-1.482-1.038c-.187-.155-.35-.324-.52-.488a13 13 0 0 1-1.396-1.367c-.122-.136-.226-.282-.339-.423a13 13 0 0 1-.943-1.224c-.094-.145-.165-.298-.247-.447a13 13 0 0 1-.584-1.342c-.061-.165-.098-.335-.143-.502a13 13 0 0 1-.329-1.26c-.034-.154-.044-.309-.061-.465a13 13 0 0 1-.078-1.113c0-.445.023-.887.058-1.325.018-.225.05-.447.082-.67a13 13 0 0 1 .28-1.471c.079-.327.178-.648.29-.964q.162-.457.361-.899c.098-.22.205-.434.315-.648.116-.225.239-.444.367-.661.115-.194.237-.381.364-.568.147-.216.299-.426.458-.629.137-.176.279-.345.426-.511.14-.16.284-.312.432-.46.166-.167.336-.326.513-.478.185-.158.374-.308.57-.448.214-.153.432-.297.656-.429.228-.134.46-.257.697-.367.25-.116.504-.216.764-.306.279-.097.562-.175.85-.244.295-.073.594-.128.897-.172.437-.063.878-.102 1.327-.102h5c.449 0 .89.039 1.327.102.295.045.59.1.897.172.288.069.572.147.85.244.26.09.514.19.764.306.236.11.443.234.656.429.196.14.385.29.57.448.177.152.347.311.513.478.148.148.292.3.432.46.147.166.289.335.426.511.159.203.311.413.458.629.127.187.249.374.364.568.128.217.251.436.367.661.11.214.219.428.315.648q.199.442.361.899c.112.316.211.637.29.964a13 13 0 0 1 .28 1.471c.032.223.064.445.082.67.035.438.058.88.058 1.325 0 .154-.014.305-.032.457a13 13 0 0 1-.143.502c-.063.21-.136.413-.213.613a13 13 0 0 1-.247.447c-.113.141-.217.287-.339.423a13 13 0 0 1-.943 1.224c-.113.141-.217.287-.339.423a13 13 0 0 1-1.396 1.367c-.17.164-.333.333-.52.488a14 14 0 0 1-1.482 1.038c-.279.191-.56.379-.872.545a13 13 0 0 1-1.764.811c-.58.291-1.191.539-1.828.733l-.103.03a13 13 0 0 1-1.77.381l-.043.018a13 13 0 0 1-1.642.215c-.406.043-.815.069-1.231.069a14 14 0 0 1-2.37-.186c-.475-.075-.948-.184-1.41-.335l-.084-.027c-.48-.158-.961-.354-1.423-.592-.512-.264-1.003-.595-1.464-.984l-.143-.12c-.427-.36-.842-.762-1.237-1.207-.407-.457-.777-.976-1.101-1.542-.318-.557-.588-1.156-.776-1.793-.173-.589-.274-1.197-.274-1.819 0-.294.058-.582.147-.858a11 11 0 0 1 .672-1.636c.251-.516.566-1.002.938-1.443.67-.798 1.42-1.512 2.236-2.138l.315-.242c.947-.727 2.006-1.336 3.143-1.811a13 13 0 0 1 2.098-.732c.972-.223 1.969-.343 2.983-.343a13 13 0 0 1 2.24.227c1.141.499 2.192 1.11 3.099 1.809a12.94 12.94 0 0 1 3.558 1.919c2.541 2.539 4.121 6.319 4.121 10.461v2.879c-4.173 2.014-7 6.253-7 11.121Z" fill=\"#fffS"/></svg>
           </div>
           <div class="cta-content">
             <h2 class="cta-title">Hãy để Hiếu Tâm đồng hành cùng sức khỏe của bạn.</h2>
