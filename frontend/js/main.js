@@ -70,16 +70,6 @@ function escapeDoctorMarkup(value) {
   })[character]);
 }
 
-function preventOrphanWord(text) {
-  const value = String(text ?? '').trim();
-  const match = value.match(/^([\s\S]*\S)\s+(\S+)$/u);
-  if (!match) return value;
-
-  const precedingWords = match[1].trim().split(/\s+/u);
-  if (precedingWords.length < 3 || Array.from(match[2]).length > 10) return value;
-  return `${match[1]}\u00A0${match[2]}`;
-}
-
 function normalizeDoctorSearch(value) {
   return String(value ?? '')
     .normalize('NFD')
@@ -88,6 +78,110 @@ function normalizeDoctorSearch(value) {
     .replace(/Đ/g, 'D')
     .toLocaleLowerCase('vi')
     .trim();
+}
+
+const DOCTOR_DETAIL_PROFILES = [
+  {
+    nameAliases: ['nguyen minh triet'],
+    specialtyAliases: ['noi tong quat'],
+    experience: '15 năm',
+    introduction: '15 năm kinh nghiệm chẩn đoán và theo dõi bệnh lý nội khoa, tầm soát sớm, giải thích cặn kẽ kết quả xét nghiệm.',
+    fields: ['Khám tổng quát định kỳ', 'Tăng huyết áp', 'Rối loạn mỡ máu', 'Tiêu hóa – hô hấp'],
+    schedule: 'T2–T6 (08:00–11:30, 13:30–17:00)',
+    note: 'Nhịn ăn 6–8 tiếng nếu cần xét nghiệm đường huyết, mỡ máu.'
+  },
+  {
+    nameAliases: ['le thanh ha'],
+    specialtyAliases: ['tim mach'],
+    experience: '10 năm',
+    introduction: '10 năm kinh nghiệm thăm khám và quản lý bệnh lý tim mạch, đồng hành kiểm soát huyết áp và phòng ngừa biến chứng.',
+    fields: ['Tăng huyết áp', 'Rối loạn nhịp tim', 'Đau thắt ngực', 'Tim mạch dự phòng'],
+    schedule: 'T2, T4, T6 & sáng T7',
+    note: 'Mang theo toa thuốc đang dùng và sổ theo dõi huyết áp tại nhà (nếu có).'
+  },
+  {
+    nameAliases: ['tran hoang nam'],
+    specialtyAliases: ['da lieu'],
+    experience: '8 năm',
+    introduction: '8 năm kinh nghiệm khám điều trị bệnh lý da liễu và phục hồi hàng rào da theo phác đồ tối giản, an toàn.',
+    fields: ['Viêm da cơ địa', 'Mụn trứng cá', 'Nấm da', 'Mề đay dị ứng', 'Da nhạy cảm'],
+    schedule: 'T3, T5, T6 & sáng T7',
+    note: 'Hạn chế trang điểm hoặc bôi kem đặc trị lên vùng da cần khám trước khi tới.'
+  },
+  {
+    specialtyAliases: ['nhi khoa', 'nhi'],
+    experience: 'Giàu kinh nghiệm',
+    introduction: 'Giàu kinh nghiệm khám nhi, theo dõi dinh dưỡng và bệnh hô hấp, tiêu hóa ở trẻ; tiếp cận nhẹ nhàng, hướng dẫn phụ huynh chăm sóc tại nhà.',
+    fields: ['Khám nhi tổng quát', 'Hô hấp trên', 'Tiêu hóa trẻ nhỏ', 'Tư vấn dinh dưỡng'],
+    schedule: 'T2–T6 & sáng T7',
+    note: 'Mang theo sổ khám sức khỏe hoặc sổ tiêm chủng của bé.'
+  },
+  {
+    specialtyAliases: ['tai mui hong'],
+    experience: 'Nhiều năm kinh nghiệm',
+    introduction: 'Chuyên thăm khám bệnh lý tai mũi họng cấp và mạn tính cho người lớn, trẻ em; chú trọng điều trị bảo tồn, ngừa tái phát.',
+    fields: ['Viêm xoang', 'Viêm mũi dị ứng', 'Viêm họng – amidan', 'Viêm tai giữa', 'Khàn tiếng'],
+    schedule: 'T2, T3, T5, T6',
+    note: 'Thông báo nếu có tiền sử dị ứng kháng sinh hoặc thuốc kháng viêm.'
+  },
+  {
+    specialtyAliases: ['mat'],
+    experience: 'Nhiều năm kinh nghiệm',
+    introduction: 'Nhiều năm kinh nghiệm đo thị lực, tầm soát tật khúc xạ và bệnh lý bề mặt nhãn cầu, tư vấn bảo vệ mắt cho học sinh và dân văn phòng.',
+    fields: ['Đo khúc xạ (cận, viễn, loạn)', 'Khô mắt', 'Viêm kết mạc', 'Mỏi điều tiết'],
+    schedule: 'T2, T4, T5 & sáng T7',
+    note: 'Tháo kính áp tròng ít nhất 2–4 giờ trước khi đo khúc xạ.'
+  },
+  {
+    specialtyAliases: ['san phu khoa', 'san khoa', 'phu khoa'],
+    experience: 'Nhiều năm kinh nghiệm',
+    introduction: 'Tận tâm chăm sóc sức khỏe sinh sản, tư vấn tiền hôn nhân và khám phụ khoa định kỳ; kín đáo, lắng nghe và giải thích rõ ràng.',
+    fields: ['Khám phụ khoa định kỳ', 'Rối loạn kinh nguyệt', 'Tư vấn sinh sản', 'Theo dõi thai sớm'],
+    schedule: 'T3, T4, T6 & sáng T7',
+    note: 'Mặc trang phục thoải mái và ghi nhớ ngày đầu kỳ kinh gần nhất.'
+  },
+  {
+    specialtyAliases: ['co xuong khop', 'xuong khop'],
+    experience: 'Nhiều năm kinh nghiệm',
+    introduction: 'Chuyên khám và tư vấn phục hồi vận động cho bệnh lý cơ xương khớp, kết hợp nội khoa và bài tập đúng tư thế.',
+    fields: ['Đau cổ vai gáy', 'Đau thắt lưng', 'Thoái hóa khớp', 'Viêm gân', 'Chấn thương nhẹ'],
+    schedule: 'T2, T3, T5, T6',
+    note: 'Mang theo phim X-quang, MRI hoặc kết quả siêu âm khớp cũ (nếu có).'
+  }
+];
+
+function getDoctorSpecialtyName(doctor) {
+  return SPECIALTY_PRESENTATION[doctor.specialty_id]?.label ||
+    systemSpecialties.find(item => Number(item.id) === Number(doctor.specialty_id))?.name ||
+    doctor.specialty_name ||
+    doctor.specialtyName ||
+    doctor.specialty?.name ||
+    '';
+}
+
+function getDoctorDetailProfile(doctor) {
+  const name = normalizeDoctorSearch([
+    doctor.full_name,
+    doctor.name,
+    doctor.display_name
+  ].filter(Boolean).join(' '));
+  const specialty = normalizeDoctorSearch(getDoctorSpecialtyName(doctor));
+  const profileByName = DOCTOR_DETAIL_PROFILES.find(profile =>
+    profile.nameAliases?.some(alias => name.includes(alias))
+  );
+  const profileBySpecialty = DOCTOR_DETAIL_PROFILES.find(profile =>
+    profile.specialtyAliases.some(alias => specialty.includes(alias))
+  );
+
+  return profileByName || profileBySpecialty || {
+    experience: Number(doctor.experience_years) > 0
+      ? `${Number(doctor.experience_years)} năm`
+      : 'Đang cập nhật',
+    introduction: doctor.bio || 'Thông tin chuyên môn đang được cập nhật.',
+    fields: [],
+    schedule: 'Vui lòng kiểm tra lịch trống khi đặt khám.',
+    note: 'Vui lòng mang theo các kết quả thăm khám và toa thuốc liên quan (nếu có).'
+  };
 }
 
 function isHomeDoctorFilterActive() {
@@ -127,7 +221,7 @@ function renderDoctorCard(doctor) {
     ...specialtyData,
     name: specialtyName
   });
-  const description = escapeDoctorMarkup(preventOrphanWord(doctor.bio));
+  const description = escapeDoctorMarkup(doctor.bio);
   const room = escapeDoctorMarkup(doctor.room);
   const experience = escapeDoctorMarkup(doctor.experience_years);
   const avatar = escapeDoctorMarkup(doctor.avatar);
@@ -237,7 +331,7 @@ function renderSpecialtyCards() {
       <div class="specialty-card" style="align-items:center;">
         <div class="specialty-icon" style="margin-bottom:10px;">${renderSpecialtyIcon({ ...specialty, name: specialtyName })}</div>
         <h3 class="specialty-name">${escapeDoctorMarkup(specialtyName)}</h3>
-        <p class="specialty-desc">${escapeDoctorMarkup(preventOrphanWord(specialty.description || ''))}</p>
+        <p class="specialty-desc">${escapeDoctorMarkup(specialty.description || '')}</p>
         <button type="button" class="specialty-action" data-home-doctor-specialty="${escapeDoctorMarkup(specialty.id)}">Xem bác sĩ <span aria-hidden="true">→</span></button>
       </div>
     `;
@@ -273,18 +367,59 @@ function showDoctorDetails(doctor) {
   const body = document.getElementById('doctorModalBody');
   if (!modal || !body) return;
 
+  const specialtyName = getDoctorSpecialtyName(doctor);
+  const profile = getDoctorDetailProfile(doctor);
+  const experience = profile.experience ||
+    (Number(doctor.experience_years) > 0 ? `${Number(doctor.experience_years)} năm` : 'Đang cập nhật');
+  const room = doctor.room || 'Vui lòng kiểm tra khi đặt lịch';
+
   body.innerHTML = `
     <button type="button" class="doctor-detail-close" aria-label="Đóng hồ sơ bác sĩ">&times;</button>
-    <img class="doctor-detail-avatar" src="${escapeDoctorMarkup(doctor.avatar)}" alt="Ảnh minh họa bác sĩ ${escapeDoctorMarkup(doctor.full_name)}">
-    <span class="doctor-avatar-label doctor-detail-avatar-label">Ảnh minh họa</span>
-    <span class="doctor-spec-tag">${escapeDoctorMarkup(SPECIALTY_PRESENTATION[doctor.specialty_id]?.label || systemSpecialties.find(item => item.id === doctor.specialty_id)?.name || doctor.specialty_name)}</span>
-    <h2 class="doctor-detail-name" id="doctorDetailName">${escapeDoctorMarkup(doctor.full_name)}</h2>
-    <p class="doctor-bio">${escapeDoctorMarkup(preventOrphanWord(doctor.bio))}</p>
-    <div class="doctor-meta-list">
-      <div class="doctor-meta-item"><i class="fa-regular fa-clock" aria-hidden="true"></i><span>${escapeDoctorMarkup(doctor.experience_years)} năm kinh nghiệm</span></div>
-      <div class="doctor-meta-item"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span>${escapeDoctorMarkup(doctor.room)}</span></div>
+    <header class="doctor-detail-header">
+      <div class="doctor-detail-avatar-wrap">
+        <img class="doctor-detail-avatar" src="${escapeDoctorMarkup(doctor.avatar)}" alt="Ảnh minh họa bác sĩ ${escapeDoctorMarkup(doctor.full_name)}">
+        <span class="doctor-avatar-label doctor-detail-avatar-label">Ảnh minh họa</span>
+      </div>
+      <span class="doctor-spec-tag">${escapeDoctorMarkup(specialtyName)}</span>
+      <h2 class="doctor-detail-name" id="doctorDetailName">${escapeDoctorMarkup(doctor.full_name)}</h2>
+    </header>
+    <section class="doctor-detail-section">
+      <h3>Giới thiệu chuyên môn</h3>
+      <p>${escapeDoctorMarkup(profile.introduction)}</p>
+    </section>
+    <section class="doctor-detail-section">
+      <h3>Lĩnh vực thăm khám</h3>
+      <div class="doctor-detail-tags">
+        ${profile.fields.length
+          ? profile.fields.map(field => `<span class="doctor-detail-tag">${escapeDoctorMarkup(field)}</span>`).join('')
+          : '<span class="doctor-detail-tag">Thông tin đang cập nhật</span>'}
+      </div>
+    </section>
+    <section class="doctor-detail-section">
+      <h3>Thông tin khám</h3>
+      <div class="doctor-detail-facts">
+        <div class="doctor-detail-fact">
+          <span class="doctor-detail-fact-label">Kinh nghiệm</span>
+          <strong>${escapeDoctorMarkup(experience)}</strong>
+        </div>
+        <div class="doctor-detail-fact">
+          <span class="doctor-detail-fact-label">Phòng khám</span>
+          <strong>${escapeDoctorMarkup(room)}</strong>
+        </div>
+        <div class="doctor-detail-fact doctor-detail-fact--schedule">
+          <span class="doctor-detail-fact-label">Lịch khám tham khảo</span>
+          <strong>${escapeDoctorMarkup(profile.schedule)}</strong>
+        </div>
+      </div>
+    </section>
+    <section class="doctor-detail-note">
+      <h3>Lưu ý trước khi khám</h3>
+      <p>${escapeDoctorMarkup(profile.note)}</p>
+    </section>
+    <div class="doctor-detail-actions">
+      <button type="button" class="btn btn-primary doctor-detail-book" data-doctor-action="book" data-doctor-id="${escapeDoctorMarkup(doctor.id)}" ${doctor.bookingAvailable ? '' : 'disabled'}>Đặt lịch khám</button>
+      <button type="button" class="btn btn-light-outline" data-doctor-modal-close>Đóng</button>
     </div>
-    <button type="button" class="btn btn-primary doctor-detail-book" data-doctor-action="book" data-doctor-id="${escapeDoctorMarkup(doctor.id)}" ${doctor.bookingAvailable ? '' : 'disabled'}>Đặt lịch khám</button>
   `;
   modal.classList.add('show');
   modal.setAttribute('aria-hidden', 'false');
@@ -316,58 +451,6 @@ function handleDoctorAction(event) {
   }
 }
 
-const DOCTOR_AVATAR_BACKGROUNDS = [
-  '#e3f5ef', '#e5f2f7', '#f7e9ed', '#e8eef8',
-  '#edf2e5', '#f8efe2', '#e2f0f3', '#f3eafa'
-];
-
-const FEMALE_AVATAR_HAIRSTYLES = [
-  {
-    back: '<path d="M243 132c-9 20-10 43-4 65l12 15 8-67-7-25Zm154 0c9 20 10 43 4 65l-12 15-8-67 7-25Z" fill="#263c3a"/>',
-    front: '<path d="M239 155c0-57 34-95 81-95s81 38 81 95c-17-19-35-29-55-35-10-3-20-4-29-3-29 2-54 15-78 38Z" fill="#263c3a"/>'
-  },
-  {
-    back: '<path d="M243 132c-9 20-10 43-4 65l12 15 8-67-7-25Zm154 0c9 20 10 43 4 65l-12 15-8-67 7-25Z" fill="#263c3a"/>',
-    front: '<path d="M239 154c3-56 36-94 82-94 42 0 74 31 80 79-18-18-36-29-57-34-12-3-23-3-34 0 15 7 25 18 30 33-26-15-60-12-101 16Z" fill="#263c3a"/><path d="M327 77c-7 15-8 30-2 44" fill="none" stroke="#617c75" stroke-width="4" stroke-linecap="round"/>'
-  },
-  {
-    back: '<path d="M245 121c-14 28-18 70-12 111l9 54 20 8 12-16-8-79-3-61Zm150 0c14 28 18 70 12 111l-9 54-20 8-12-16 8-79 3-61Z" fill="#263c3a"/>',
-    front: '<path d="M239 154c0-57 34-95 81-95s81 38 81 95c-18-20-39-31-61-35-34-6-68 7-101 35Z" fill="#263c3a"/><path d="M256 132c-4 20-3 36 1 50m127-50c4 20 3 36-1 50" fill="none" stroke="#617c75" stroke-width="3" stroke-linecap="round"/>'
-  },
-  {
-    back: '<path d="M288 73c-8-17 0-38 17-47 18-10 43-7 54 9 10 14 7 32-6 44-16-8-48-9-65-6Z M243 132c-9 20-10 43-4 65l12 15 8-67-7-25Zm154 0c9 20 10 43 4 65l-12 15-8-67 7-25Z" fill="#263c3a"/>',
-    front: '<path d="M241 155c4-53 34-88 79-88 40 0 70 31 78 78-23-18-47-27-71-25-30 2-58 14-86 35Z" fill="#263c3a"/>'
-  }
-];
-
-function createStableDoctorAvatar(doctor) {
-  const doctorId = Number(doctor.id);
-  const variant = Number.isInteger(doctorId) && doctorId > 0
-    ? ((doctorId - 1) % DOCTOR_AVATAR_BACKGROUNDS.length) + 1
-    : 1;
-  const gender = variant % 2 === 0 ? 'female' : 'male';
-  const avatar = createDoctorPlaceholder(
-    String(doctor.name || ''),
-    DOCTOR_AVATAR_BACKGROUNDS[variant - 1],
-    gender,
-    variant
-  );
-  if (gender !== 'female') return avatar;
-
-  const svg = decodeURIComponent(avatar.slice('data:image/svg+xml,'.length));
-  const face = '<circle cx="320" cy="170" r="82" fill="#f1c8ad"/>';
-  const hair = svg.match(/<path d="[^"]+" fill="#263c3a"\/>/)?.[0];
-  if (!hair || !svg.includes(face)) {
-    console.error('Không thể áp dụng kiểu tóc SVG cho avatar bác sĩ nữ.');
-    return avatar;
-  }
-
-  const hairstyleIndex = Math.floor((variant - 1) / 2) % FEMALE_AVATAR_HAIRSTYLES.length;
-  const hairstyle = FEMALE_AVATAR_HAIRSTYLES[hairstyleIndex];
-  const layeredSvg = svg.replace(`${face}${hair}`, `${hairstyle.back}${face}${hairstyle.front}`);
-  return `data:image/svg+xml,${encodeURIComponent(layeredSvg)}`;
-}
-
 async function initializeDoctors() {
   const requestId = ++publicDirectoryRequestId;
   specialtiesLoading = true;
@@ -391,10 +474,7 @@ async function initializeDoctors() {
     console.error('Không thể tải danh sách chuyên khoa:', specialtiesResult.reason?.message);
   }
   if (doctorsResult.status === 'fulfilled') {
-    systemDoctors = doctorsResult.value.map(doctor => ({
-      ...doctor,
-      avatar: createStableDoctorAvatar(doctor)
-    }));
+    systemDoctors = doctorsResult.value;
   } else {
     systemDoctors = [];
     doctorsLoadError = 'doctors';
@@ -452,7 +532,7 @@ async function initializeDoctors() {
 
   const modal = document.getElementById('doctorDetailModal');
   modal?.addEventListener('click', event => {
-    if (event.target === modal || event.target.closest('.doctor-detail-close')) closeDoctorDetails();
+    if (event.target === modal || event.target.closest('.doctor-detail-close, [data-doctor-modal-close]')) closeDoctorDetails();
   });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') closeDoctorDetails();

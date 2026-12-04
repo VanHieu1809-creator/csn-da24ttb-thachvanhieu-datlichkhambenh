@@ -1,0 +1,326 @@
+.login-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #eef3f1 0%, #e3ece8 100%);
+  color: #1b4338;
+}
+
+.login-stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 32px 16px;
+  background: linear-gradient(135deg, #eef3f1 0%, #e3ece8 100%);
+}
+
+.login-split-card {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  max-width: 960px;
+  min-height: 550px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 24px;
+  background: #fdfcf9;
+  box-shadow: 0 28px 70px -16px rgba(20, 48, 40, 0.22);
+}
+
+.login-form-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 40px 54px;
+  background: #fdfcf9;
+  font-family: "Be Vietnam Pro", sans-serif;
+}
+
+.login-panel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.login-page .login-panel-top .brand-logo {
+  flex-shrink: 0;
+  gap: 8px;
+  color: #1b4338;
+}
+
+.login-page .login-panel-top .brand-name {
+  color: #1b4338;
+}
+
+.login-page .login-panel-top .brand-sub {
+  color: #648078;
+}
+
+.login-page .login-panel-top .brand-mark {
+  object-fit: contain;
+}
+
+.login-home-link {
+  flex-shrink: 0;
+  color: #647670;
+  font-size: 13px;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.login-home-link:hover,
+.login-home-link:focus-visible {
+  color: #1f5c4d;
+}
+
+.login-content {
+  width: 100%;
+  max-width: 420px;
+  margin: 20px auto;
+}
+
+.login-heading {
+  margin-bottom: 22px;
+  text-align: center;
+}
+
+.login-heading h1 {
+  margin: 0 0 8px;
+  color: #1b4338;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.login-heading p {
+  margin: 0;
+  color: #647670;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.login-content form {
+  display: block;
+}
+
+.login-page .login-field {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.login-page .login-field label {
+  color: #405c53;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.login-page .login-field .form-control {
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid #dde6e2;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1b4338;
+  font-family: "Be Vietnam Pro", sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.login-page .login-field .form-control::placeholder {
+  color: #9aa9a4;
+}
+
+.login-page .login-field .form-control:focus {
+  border-color: #2d6a59;
+  box-shadow: 0 0 0 3px rgba(45, 106, 89, 0.1);
+}
+
+.login-password-input-wrap {
+  position: relative;
+}
+
+.login-page .login-password-input-wrap .login-password-input {
+  padding-right: 46px;
+}
+
+.login-page .login-password-toggle {
+  right: 12px;
+  color: #72847e;
+}
+
+.login-page .login-password-toggle:hover,
+.login-page .login-password-toggle:focus-visible {
+  color: #2d6a59;
+}
+
+.login-page .login-forgot-row {
+  justify-content: flex-end;
+  margin: -4px 0 16px;
+}
+
+.login-page .login-forgot-button {
+  color: #2d6a59;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.login-page .login-forgot-button:hover {
+  color: #1b463b;
+}
+
+.login-message:not([hidden]) {
+  margin: 0 0 14px;
+  color: #dc2626;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.login-submit-button {
+  width: 100%;
+  height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: #245c4d;
+  color: #ffffff;
+  font-family: "Be Vietnam Pro", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.login-submit-button:hover {
+  transform: translateY(-1px);
+  background: #1b463b;
+  box-shadow: 0 7px 16px rgba(27, 70, 59, 0.16);
+}
+
+.login-submit-button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+  transform: none;
+  box-shadow: none;
+}
+
+.login-submit-button:focus-visible,
+.login-home-link:focus-visible {
+  outline: 3px solid rgba(45, 106, 89, 0.3);
+  outline-offset: 3px;
+}
+
+.login-panel-bottom {
+  color: #8a9b95;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.login-panel-bottom p + p {
+  margin-top: 2px;
+  color: #8a9b95;
+  font-size: 12px;
+}
+
+.login-panel-bottom a {
+  color: inherit;
+}
+
+.login-panel-bottom a:hover,
+.login-panel-bottom a:focus-visible {
+  color: #1f5c4d;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.login-visual-panel {
+  display: grid;
+  min-width: 0;
+  min-height: 100%;
+  place-items: center;
+  background: #e3ece8;
+}
+
+.login-main-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 80% center;
+}
+
+.login-page .login-help-modal {
+  z-index: 9999;
+}
+
+@media (max-width: 859px) {
+  .login-split-card {
+    grid-template-columns: 1fr;
+  }
+
+  .login-visual-panel {
+    display: none;
+  }
+
+  .login-form-panel {
+    min-height: 550px;
+  }
+}
+
+@media (max-width: 520px) {
+  .login-stage {
+    padding: 18px 12px;
+  }
+
+  .login-split-card {
+    min-height: 550px;
+    border-radius: 20px;
+  }
+
+  .login-form-panel {
+    min-height: 550px;
+    padding: 28px 22px;
+  }
+
+  .login-panel-top {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .login-page .login-panel-top .brand-logo {
+    gap: 4px;
+  }
+
+  .login-page .login-panel-top .brand-mark {
+    width: 38px;
+    height: 46px;
+  }
+
+  .login-page .login-panel-top .brand-name {
+    font-size: 17px;
+  }
+
+  .login-home-link {
+    font-size: 12px;
+  }
+
+  .login-content {
+    margin: 16px auto;
+  }
+
+  .login-heading h1 {
+    font-size: 23px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-home-link,
+  .login-page .login-field .form-control,
+  .login-submit-button {
+    transition: none;
+  }
+}

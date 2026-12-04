@@ -33,16 +33,15 @@
 .about-hero-copy {
   position: relative;
   z-index: 3;
-  max-width: 560px;
   padding: 42px 0;
 }
 .about-hero h1 {
-  max-width: 540px; margin: 0 0 17px;
+  margin: 0 0 17px;
   color: var(--about-deep); font-size: clamp(38px, 3.7vw, 54px);
   font-weight: 800; letter-spacing: -.04em; line-height: 1.12;
 }
 .about-hero-copy > p {
-  max-width: 500px; margin: 0;
+  margin: 0;
   color: var(--text-secondary); font-size: 15px; line-height: 1.75;
 }
 .about-hero-actions {
@@ -99,7 +98,7 @@
   border-radius: 18px; background: #eaf6f3;
 }
 .about-story-image img { width: 100%; height: 390px; display: block; object-fit: cover; object-position: center; }
-.about-story-copy { max-width: 560px; }
+.about-story-copy { min-width: 0; }
 .about-story-copy h2 {
   margin: 0 0 15px; color: var(--about-deep);
   font-size: clamp(27px, 3vw, 40px); font-weight: 800;
@@ -126,6 +125,7 @@
 }
 .about-values-grid {
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px;
+  align-items: stretch;
 }
 .about-value {
   min-height: 150px; display: flex; flex-direction: column;
@@ -141,6 +141,7 @@
   margin-bottom: 13px; border-radius: 50%;
   background: #edf8f4; color: #82bfae; font-size: 27px;
 }
+.about-value-icon img { display: block; width: 24px; height: 24px; }
 .about-value h3 { margin: 0; color: var(--about-deep); font-size: 14px; font-weight: 800; }
 
 .about-spaces { background: #fff; }
@@ -155,7 +156,7 @@
   letter-spacing: -.035em; line-height: 1.25;
 }
 .about-spaces-copy p {
-  max-width: 390px; margin: 0 0 20px;
+  margin: 0 0 20px;
   color: var(--text-secondary); font-size: 13.5px; line-height: 1.8;
 }
 .about-gallery {
@@ -199,7 +200,33 @@
 .about-cta-actions { display: flex; gap: 10px; margin: 0; }
 .about-cta-actions .about-button { min-height: 42px; padding: 9px 15px; font-size: 11.5px; }
 
-.about-page .site-footer { margin-top: 40px; }
+.about-faq {
+  background: #f7fbf9;
+}
+.about-faq-list {
+  display: grid;
+  max-width: 860px;
+  gap: 12px;
+  margin: 0 auto;
+}
+.about-faq-list details {
+  padding: 17px 20px;
+  border: 1px solid #e1eee9;
+  border-radius: 12px;
+  background: #fff;
+}
+.about-faq-list summary {
+  color: var(--about-deep);
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 700;
+}
+.about-faq-list details p {
+  margin: 12px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.7;
+}
 
 @media (max-width: 1050px) {
   .about-page .header-inner { position: relative; }
@@ -230,7 +257,7 @@
     display: grid; grid-template-columns: 1fr;
     min-height: 590px; padding: 0 20px;
   }
-  .about-hero-copy { align-self: start; max-width: 620px; padding: 40px 0 20px; }
+  .about-hero-copy { align-self: start; padding: 40px 0 20px; }
   .about-hero h1 { font-size: clamp(34px, 9vw, 48px); }
   .about-hero-media {
     position: absolute; right: 20px; bottom: 0; width: calc(100% - 40px);
@@ -276,5 +303,76 @@
   .about-cta-inner { padding: 24px 20px; }
   .about-cta-actions { flex-direction: column; align-items: stretch; }
   .about-cta-actions .about-button { width: 100%; }
-  .about-page .footer-bottom { text-align: center; }
+}
+
+@media (max-width: 768px) {
+  .about-page {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .about-page .about-hero {
+    min-height: 0;
+  }
+
+  .about-page .about-hero-content {
+    min-height: 0;
+    padding: 32px 16px 276px;
+  }
+
+  .about-page .about-hero-copy {
+    padding: 0;
+  }
+
+  .about-page .about-hero h1 {
+    font-size: clamp(26px, 4vw, 30px);
+  }
+
+  .about-page .about-hero .about-hero-media {
+    right: 16px;
+    bottom: 0;
+    left: 16px;
+    width: calc(100% - 32px);
+    height: 240px;
+  }
+
+  .about-page .about-section {
+    padding-top: 44px;
+    padding-bottom: 44px;
+  }
+
+  .about-page .about-section h2 {
+    font-size: clamp(22px, 3.8vw, 24px);
+  }
+
+  .about-page .header-content .nav-link,
+  .about-page .header-content .nav-dropdown-trigger,
+  .about-page .header-actions .btn {
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .about-page .about-hero-actions .about-button,
+  .about-page .about-cta-actions .about-button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 575px) {
+  .about-page .about-hero-content {
+    padding: 30px 16px 276px;
+  }
+
+  .about-page .about-section {
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+}
+
+@media (max-width: 380px) {
+  .about-page .about-hero .about-hero-media {
+    right: 12px;
+    left: 12px;
+    width: calc(100% - 24px);
+  }
 }
