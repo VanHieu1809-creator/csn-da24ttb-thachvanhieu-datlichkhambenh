@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="doctor-page">
 
   <header class="site-header">
     <div class="container header-inner" style="max-width:100%; padding:0 28px;">
@@ -29,19 +29,21 @@
   <div class="container section-padding">
     <h1 style="font-size:24px; font-weight:800; color:var(--primary-dark); margin-bottom:18px;">Danh sách bệnh nhân hẹn khám</h1>
     <div class="stat-card">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Mã lịch hẹn</th>
-            <th>Bệnh nhân</th>
-            <th>Số điện thoại</th>
-            <th>Thời gian khám</th>
-            <th>Ghi chú / Triệu chứng</th>
-            <th>Trạng thái</th>
-          </tr>
-        </thead>
-        <tbody id="doctorScheduleBody"></tbody>
-      </table>
+      <div class="doctor-table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Mã lịch hẹn</th>
+              <th>Bệnh nhân</th>
+              <th>Số điện thoại</th>
+              <th>Thời gian khám</th>
+              <th>Ghi chú / Triệu chứng</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody id="doctorScheduleBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 

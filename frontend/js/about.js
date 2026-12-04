@@ -20,6 +20,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  document.addEventListener('click', event => {
+    if (!nav?.classList.contains('show') || !(event.target instanceof Element)) return;
+    if (nav.contains(event.target) || menuToggle?.contains(event.target)) return;
+    nav.classList.remove('show');
+    menuToggle?.setAttribute('aria-expanded', 'false');
+    menuToggle?.setAttribute('aria-label', 'Mở menu');
+  });
+
   document.querySelectorAll('[data-lightbox]').forEach(button => {
     button.addEventListener('click', () => {
       if (!lightbox || !lightboxImage || typeof lightbox.showModal !== 'function') return;

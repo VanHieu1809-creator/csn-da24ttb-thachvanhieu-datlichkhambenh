@@ -7,51 +7,64 @@
   <link rel="icon" type="image/png" sizes="64x64" href="images/favicon.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/login.css">
 </head>
-<body>
-
-  <header class="site-header">
-    <div class="container header-inner">
-      <a href="index.html" class="brand-logo">
-        <div class="brand-icon"><img class="brand-mark" src="images/logo-icon.png" alt="" width="44" height="54"></div>
-        <div class="brand-text">
-          <span class="brand-name">Hiếu Tâm</span>
-          <span class="brand-sub">CLINIC</span>
+<body class="login-page">
+  <main class="login-stage">
+    <div class="login-split-card">
+      <section class="login-form-panel" aria-labelledby="loginTitle">
+        <div class="login-panel-top">
+          <a href="index.html" class="brand-logo" aria-label="Hiếu Tâm Clinic - Trang chủ">
+            <span class="brand-icon">
+              <img class="brand-mark" src="images/logo-icon.png" alt="" width="44" height="54">
+            </span>
+            <span class="brand-text">
+              <span class="brand-name">Hiếu Tâm</span>
+              <span class="brand-sub">CLINIC</span>
+            </span>
+          </a>
+          <a href="index.html" class="login-home-link">← Về trang chủ</a>
         </div>
-      </a>
-      <a href="index.html" class="btn btn-light-outline">Về trang chủ</a>
-    </div>
-  </header>
 
-  <section class="section-padding login-section">
-    <div class="container">
-      <div class="confirm-box login-card" style="max-width:440px; text-align:left;">
-        <h2 style="font-size:22px; font-weight:800; color:var(--primary-dark); margin-bottom:6px;">Đăng nhập hệ thống</h2>
-        <p style="font-size:13px; color:var(--text-secondary); margin-bottom:20px;">Dành cho bác sĩ và quản trị viên.</p>
-
-        <form id="loginForm" onsubmit="submitLogin(event)">
-          <div class="form-group" style="margin-bottom:14px;">
-            <label for="loginUser">Email</label>
-            <input type="email" id="loginUser" class="form-control" placeholder="Nhập email" autocomplete="username" required>
+        <div class="login-content">
+          <div class="login-heading">
+            <h1 id="loginTitle">Đăng nhập hệ thống</h1>
+            <p>Cổng quản lý dành cho bác sĩ và quản trị viên</p>
           </div>
-          <div class="form-group" style="margin-bottom:20px;">
-            <label for="loginPass">Mật khẩu</label>
-            <div class="login-password-input-wrap">
-              <input type="password" id="loginPass" class="form-control login-password-input" placeholder="Nhập mật khẩu" autocomplete="current-password" required>
-              <button type="button" id="togglePassword" class="login-password-toggle" aria-label="Hiện mật khẩu" aria-pressed="false" aria-controls="loginPass">
-                <i class="fa-regular fa-eye" aria-hidden="true"></i>
-              </button>
+
+          <form id="loginForm" onsubmit="submitLogin(event)">
+            <div class="form-group login-field">
+              <label for="loginUser">Email</label>
+              <input type="email" id="loginUser" class="form-control" placeholder="Nhập email" autocomplete="username" required>
             </div>
-          </div>
-          <div class="login-forgot-row">
-            <button type="button" id="forgotPasswordButton" class="login-forgot-button">Quên mật khẩu?</button>
-          </div>
-          <p id="loginMessage" role="alert" aria-live="polite" hidden style="margin:0 0 14px; color:var(--danger); font-size:13px;"></p>
-          <button type="submit" class="btn btn-primary" style="width:100%;">Đăng nhập</button>
-        </form>
-      </div>
+            <div class="form-group login-field">
+              <label for="loginPass">Mật khẩu</label>
+              <div class="login-password-input-wrap">
+                <input type="password" id="loginPass" class="form-control login-password-input" placeholder="Nhập mật khẩu" autocomplete="current-password" required>
+                <button type="button" id="togglePassword" class="login-password-toggle" aria-label="Hiện mật khẩu" aria-pressed="false" aria-controls="loginPass">
+                  <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+            <div class="login-forgot-row">
+              <button type="button" id="forgotPasswordButton" class="login-forgot-button">Quên mật khẩu?</button>
+            </div>
+            <p id="loginMessage" class="login-message" role="alert" aria-live="polite" hidden></p>
+            <button type="submit" class="login-submit-button">Đăng nhập</button>
+          </form>
+        </div>
+
+        <div class="login-panel-bottom">
+          <p>Hỗ trợ kỹ thuật: <a href="mailto:nazhiewu1809@gmail.com">nazhiewu1809@gmail.com</a></p>
+          <p>© 2026 Phòng khám Đa khoa Hiếu Tâm</p>
+        </div>
+      </section>
+
+      <aside class="login-visual-panel" aria-label="Không gian tại Hiếu Tâm Clinic">
+        <img class="login-main-image" src="images/anh-khi-bam-dang-nhap.webp" alt="Chậu cây Monstera trong không gian phòng khám">
+      </aside>
     </div>
-  </section>
+  </main>
 
   <dialog id="forgotPasswordModal" class="login-help-modal" aria-labelledby="forgotPasswordTitle">
     <div class="login-help-modal-content">
