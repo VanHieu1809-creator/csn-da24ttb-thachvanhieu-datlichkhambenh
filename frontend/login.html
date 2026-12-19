@@ -8,6 +8,49 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/login.css">
+  <style>
+    /* Chuyển từ bố cục 2 cột sang 1 cột căn giữa màn hình */
+    .login-stage {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .login-split-card {
+      display: block !important;
+      grid-template-columns: 1fr !important;
+      width: 100% !important;
+      max-width: 480px !important;
+      min-height: auto !important;
+      margin: 0 auto;
+    }
+
+    .login-form-panel {
+      width: 100% !important;
+      max-width: none !important;
+      min-height: auto !important;
+      padding: 36px 40px 30px !important;
+      gap: 28px;
+    }
+
+    .login-content {
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .login-panel-bottom {
+      margin-top: 4px;
+    }
+
+    @media (max-width: 520px) {
+      .login-form-panel {
+        padding: 28px 22px 24px !important;
+        gap: 22px;
+      }
+    }
+  </style>
 </head>
 <body class="login-page">
   <main class="login-stage">
@@ -59,10 +102,6 @@
           <p>© 2026 Phòng khám Đa khoa Hiếu Tâm</p>
         </div>
       </section>
-
-      <aside class="login-visual-panel" aria-label="Không gian tại Hiếu Tâm Clinic">
-        <img class="login-main-image" src="images/anh-khi-bam-dang-nhap.webp" alt="Chậu cây Monstera trong không gian phòng khám">
-      </aside>
     </div>
   </main>
 

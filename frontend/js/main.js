@@ -42,12 +42,44 @@ function switchView(viewName) {
   });
 
   document.querySelectorAll('.nav-link[data-view]').forEach(link => {
-    link.classList.toggle('active', link.dataset.view === viewName);
+    const isActive = link.dataset.view === viewName;
+    link.classList.toggle('active', isActive);
+    if (isActive) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
   });
 
   closeHeaderMenus();
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+}
+
+function navigateToViewSection(viewName, sectionId) {
+  switchView(viewName);
+  window.setTimeout(() => {
+    const section = document.getElementById(sectionId);
+    if (!section) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    section.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }, 80);
+}
+
+function handleIndexHashNavigation() {
+  const hash = window.location.hash.slice(1);
+  const sectionViews = {
+    'chuyen-khoa': 'specialties',
+    'doi-ngu-bac-si': 'doctors'
+  };
+  if (sectionViews[hash]) {
+    navigateToViewSection(sectionViews[hash], hash);
+  } else if (hash === 'dat-lich-kham') {
+    scrollToHomeSection('dat-lich-kham');
+  } else if (hash === 'tra-cuu-lich-hen') {
+    scrollToHomeSection('tra-cuu-lich-hen', 'lookup');
+  } else if (hash === 'lien-he') {
+    window.setTimeout(() => {
+      document.getElementById('lien-he')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+  }
 }
 
 let systemSpecialties = [];
@@ -668,7 +700,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const params = new URLSearchParams(window.location.search);
   const requestedView = params.get('view');
-  if (requestedView === 'specialties' || requestedView === 'doctors') {
+  if (window.location.hash) {
+    handleIndexHashNavigation();
+  } else if (requestedView === 'specialties' || requestedView === 'doctors') {
     switchView(requestedView);
   } else if (params.get('action') === 'booking') {
     startBooking();
@@ -677,4 +711,6 @@ document.addEventListener('DOMContentLoaded', () => {
   } else if (params.get('section') === 'lookup') {
     scrollToHomeSection('tra-cuu-lich-hen', 'lookup');
   }
+
+  window.addEventListener('hashchange', handleIndexHashNavigation);
 });

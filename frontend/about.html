@@ -31,23 +31,23 @@
               Giới thiệu
             </a>
             <div class="nav-dropdown-menu" id="aboutSubmenu" aria-labelledby="aboutMenuToggle">
-              <a href="#about-story" class="nav-dropdown-item">Về Hiếu Tâm Clinic</a>
-              <a href="index.html?section=booking" class="nav-dropdown-item">Quy trình đặt lịch khám</a>
+              <a href="about.html" class="nav-dropdown-item">Về Hiếu Tâm Clinic</a>
+              <a href="index.html#dat-lich-kham" class="nav-dropdown-item">Quy trình đặt lịch khám</a>
               <a href="#lien-he" class="nav-dropdown-item">Địa chỉ &amp; Giờ làm việc</a>
             </div>
           </div>
-          <a class="nav-link" href="index.html?view=specialties">Chuyên khoa</a>
-          <a class="nav-link" href="index.html?view=doctors">Đội ngũ bác sĩ</a>
-          <a class="nav-link" href="index.html?section=lookup">Tra cứu lịch hẹn</a>
+          <a class="nav-link" href="index.html#chuyen-khoa">Chuyên khoa</a>
+          <a class="nav-link" href="index.html#doi-ngu-bac-si">Đội ngũ bác sĩ</a>
+          <a class="nav-link" href="index.html#tra-cuu-lich-hen">Tra cứu lịch hẹn</a>
           <a class="nav-link" href="#lien-he">Liên hệ</a>
         </nav>
 
         <div class="header-actions">
-          <button class="search-plain-btn" type="button" title="Tìm kiếm" aria-label="Tìm kiếm" onclick="window.location.href='index.html?view=doctors'">
+          <button class="search-plain-btn" type="button" title="Tìm kiếm" aria-label="Tìm kiếm" onclick="window.location.href='index.html#doi-ngu-bac-si'">
             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
           </button>
-          <a class="nav-btn-book" href="index.html?action=booking">
-            Đặt lịch khám <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+          <a class="nav-btn-book" href="index.html#dat-lich-kham">
+            <img src="images/icons/calendar-check.svg" alt="" aria-hidden="true" class="nav-cta-icon">Đặt lịch khám
           </a>
           <a class="btn-login-rect" href="login.html">Đăng nhập</a>
         </div>
@@ -70,8 +70,8 @@
           <h1 id="aboutHeroTitle">Nơi sự tận tâm gặp gỡ chất lượng chăm sóc sức khỏe.</h1>
           <p>Chúng tôi hướng đến việc mang lại trải nghiệm chăm sóc sức khỏe chu đáo, chuyên nghiệp và thuận tiện cho mỗi khách hàng.</p>
           <div class="about-hero-actions">
-            <a class="about-button about-button-primary" href="index.html?action=booking">Đặt lịch khám ngay <span aria-hidden="true">→</span></a>
-            <a class="about-button about-button-secondary" href="#about-story">Khám phá phòng khám</a>
+            <a class="about-button about-button-primary" href="index.html#dat-lich-kham">Đặt lịch khám ngay <span aria-hidden="true">→</span></a>
+            <a class="about-button about-button-secondary" href="#co-so-vat-chat">Khám phá phòng khám</a>
           </div>
         </div>
       </div>
@@ -110,41 +110,124 @@
           <article class="about-value">
             <span class="about-value-icon"><img src="images/icons/heart-pulse.svg" alt="" width="24" height="24" aria-hidden="true"></span>
             <h3>Tận tâm</h3>
+            <p>Lắng nghe kỹ lưỡng và đồng hành cùng người bệnh trong từng bước thăm khám.</p>
           </article>
           <article class="about-value">
             <span class="about-value-icon"><img src="images/icons/shield-check.svg" alt="" width="24" height="24" aria-hidden="true"></span>
             <h3>Chuyên nghiệp</h3>
+            <p>Quy trình tiếp đón, đặt lịch và tư vấn rõ ràng, chuẩn mực.</p>
           </article>
           <article class="about-value">
             <span class="about-value-icon"><img src="images/icons/handshake.svg" alt="" width="24" height="24" aria-hidden="true"></span>
             <h3>Trách nhiệm</h3>
+            <p>Theo sát kết quả khám và chủ động nhắc lịch, hỗ trợ kịp thời.</p>
           </article>
           <article class="about-value">
             <span class="about-value-icon"><img src="images/icons/award.svg" alt="" width="24" height="24" aria-hidden="true"></span>
             <h3>Uy tín</h3>
+            <p>Thông tin bác sĩ, chuyên khoa và khung giờ luôn minh bạch, nhất quán.</p>
           </article>
           <article class="about-value">
             <span class="about-value-icon"><img src="images/icons/sprout.svg" alt="" width="24" height="24" aria-hidden="true"></span>
             <h3>Cam kết chất lượng</h3>
+            <p>Không gian sạch sẽ, thiết bị hiện đại, hướng đến sự an tâm lâu dài.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <section class="about-section about-spaces" aria-labelledby="aboutSpacesTitle">
+    <section class="about-section about-spaces" id="co-so-vat-chat" aria-labelledby="aboutSpacesTitle">
       <div class="container about-spaces-grid">
         <div class="about-spaces-copy">
           <span class="about-eyebrow"><span></span> CƠ SỞ VẬT CHẤT</span>
           <h2 id="aboutSpacesTitle">Không gian y tế hiện đại, hướng đến trải nghiệm thoải mái.</h2>
           <p>Hiếu Tâm Clinic được thiết kế với không gian sạch sẽ, thoáng mát, hướng đến trải nghiệm thăm khám thoải mái.</p>
-          <a class="about-button about-button-primary" href="index.html?action=booking">Đặt lịch khám ngay <span aria-hidden="true">→</span></a>
+          <a class="about-button about-button-primary" href="index.html#dat-lich-kham">Đặt lịch khám ngay <span aria-hidden="true">→</span></a>
         </div>
-        <div class="about-gallery" id="about-gallery">
-          <figure class="about-gallery-item about-gallery-feature"><img src="images/hanh-lang-website-Hieu-Tam.png" alt="Hành lang khu vực tiếp đón và chờ khám tại Phòng khám Hiếu Tâm" loading="lazy"><figcaption>Khu vực tiếp đón & khu vực chờ</figcaption></figure>
-          <figure class="about-gallery-item"><img src="images/phong-kham-noi-tong-quat.png" alt="Phòng khám Nội tổng quát" loading="lazy"><figcaption>Phòng khám Nội tổng quát</figcaption></figure>
-          <figure class="about-gallery-item"><img src="images/phong-kham-nhi.png" alt="Phòng khám Nhi" loading="lazy"><figcaption>Phòng khám Nhi</figcaption></figure>
-          <figure class="about-gallery-item"><img src="images/phong-kham-mat.png" alt="Phòng khám Mắt" loading="lazy"><figcaption>Phòng khám Mắt</figcaption></figure>
-          <figure class="about-gallery-item"><img src="images/phong-sieu-am.png" alt="Phòng siêu âm và chẩn đoán hình ảnh" loading="lazy"><figcaption>Phòng siêu âm & chẩn đoán hình ảnh</figcaption></figure>
+        <div class="about-gallery" id="about-gallery" aria-label="Hình ảnh cơ sở vật chất">
+          <figure class="about-gallery-item about-gallery-feature" tabindex="0" role="button" aria-label="Xem ảnh Khu vực tiếp đón & khu vực chờ" data-lightbox-index="0">
+            <img src="images/hanh-lang-website-Hieu-Tam.png" alt="Hành lang khu vực tiếp đón và chờ khám tại Phòng khám Hiếu Tâm" loading="lazy">
+            <span class="about-gallery-expand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 3H3v5M3 3l7 7M16 21h5v-5m0 5-7-7M21 8V3h-5m5 0-7 7M3 16v5h5m-5 0 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <figcaption>Khu vực tiếp đón & khu vực chờ</figcaption>
+          </figure>
+          <figure class="about-gallery-item" tabindex="0" role="button" aria-label="Xem ảnh Phòng khám Nội tổng quát" data-lightbox-index="1">
+            <img src="images/phong-kham-noi-tong-quat.png" alt="Phòng khám Nội tổng quát" loading="lazy">
+            <span class="about-gallery-expand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 3H3v5M3 3l7 7M16 21h5v-5m0 5-7-7M21 8V3h-5m5 0-7 7M3 16v5h5m-5 0 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <figcaption>Phòng khám Nội tổng quát</figcaption>
+          </figure>
+          <figure class="about-gallery-item" tabindex="0" role="button" aria-label="Xem ảnh Phòng khám Nhi" data-lightbox-index="2">
+            <img src="images/phong-kham-nhi.png" alt="Phòng khám Nhi" loading="lazy">
+            <span class="about-gallery-expand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 3H3v5M3 3l7 7M16 21h5v-5m0 5-7-7M21 8V3h-5m5 0-7 7M3 16v5h5m-5 0 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <figcaption>Phòng khám Nhi</figcaption>
+          </figure>
+          <figure class="about-gallery-item" tabindex="0" role="button" aria-label="Xem ảnh Phòng khám Mắt" data-lightbox-index="3">
+            <img src="images/phong-kham-mat.png" alt="Phòng khám Mắt" loading="lazy">
+            <span class="about-gallery-expand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 3H3v5M3 3l7 7M16 21h5v-5m0 5-7-7M21 8V3h-5m5 0-7 7M3 16v5h5m-5 0 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <figcaption>Phòng khám Mắt</figcaption>
+          </figure>
+          <figure class="about-gallery-item" tabindex="0" role="button" aria-label="Xem ảnh Phòng siêu âm & chẩn đoán hình ảnh" data-lightbox-index="4">
+            <img src="images/phong-sieu-am.png" alt="Phòng siêu âm và chẩn đoán hình ảnh" loading="lazy">
+            <span class="about-gallery-expand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 3H3v5M3 3l7 7M16 21h5v-5m0 5-7-7M21 8V3h-5m5 0-7 7M3 16v5h5m-5 0 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <figcaption>Phòng siêu âm &amp; chẩn đoán hình ảnh</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <div class="about-lightbox" id="aboutLightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh cơ sở vật chất" hidden>
+      <button class="about-lightbox-close" type="button" aria-label="Đóng ảnh">&times;</button>
+      <button class="about-lightbox-nav about-lightbox-prev" type="button" aria-label="Ảnh trước">&#10094;</button>
+      <div class="about-lightbox-content">
+        <img class="about-lightbox-image" src="" alt="">
+        <p class="about-lightbox-caption"></p>
+        <p class="about-lightbox-count" aria-live="polite"></p>
+        <div class="about-lightbox-thumbnails" aria-label="Chọn ảnh"></div>
+      </div>
+      <button class="about-lightbox-nav about-lightbox-next" type="button" aria-label="Ảnh tiếp theo">&#10095;</button>
+    </div>
+
+    <section class="about-section about-faq" id="cau-hoi-thuong-gap" aria-labelledby="faqTitle">
+      <div class="container">
+        <div class="about-faq-panel">
+          <div class="about-faq-intro">
+            <h2 id="faqTitle">Câu hỏi thường gặp</h2>
+            <p>Không tìm thấy câu trả lời bạn cần? Hãy liên hệ để được hỗ trợ.</p>
+            <a class="about-faq-contact" href="#lien-he">Liên hệ chúng tôi</a>
+          </div>
+          <div class="about-faq-list">
+            <article class="about-faq-item">
+              <button class="about-faq-question" type="button" aria-expanded="false" aria-controls="aboutFaqAnswer1">
+                <span>Đặt lịch khám trước bao lâu?</span><span class="about-faq-symbol" aria-hidden="true">+</span>
+              </button>
+              <div class="about-faq-answer" id="aboutFaqAnswer1" aria-hidden="true"><div class="about-faq-answer-inner">
+                <p>Bạn có thể đặt lịch trước từ 1 đến 30 ngày ngay trên website. Khuyến khích đặt trước ít nhất 24 giờ để dễ chọn đúng bác sĩ và khung giờ mong muốn.</p>
+              </div></div>
+            </article>
+            <article class="about-faq-item">
+              <button class="about-faq-question" type="button" aria-expanded="false" aria-controls="aboutFaqAnswer2">
+                <span>Có cần thanh toán trước khi đặt lịch không?</span><span class="about-faq-symbol" aria-hidden="true">+</span>
+              </button>
+              <div class="about-faq-answer" id="aboutFaqAnswer2" aria-hidden="true"><div class="about-faq-answer-inner">
+                <p>Không cần thanh toán trước khi đặt lịch trực tuyến. Bạn chỉ thanh toán chi phí thăm khám trực tiếp tại quầy lễ tân khi đến phòng khám.</p>
+              </div></div>
+            </article>
+            <article class="about-faq-item">
+              <button class="about-faq-question" type="button" aria-expanded="false" aria-controls="aboutFaqAnswer3">
+                <span>Làm sao để đổi hoặc hủy lịch hẹn?</span><span class="about-faq-symbol" aria-hidden="true">+</span>
+              </button>
+              <div class="about-faq-answer" id="aboutFaqAnswer3" aria-hidden="true"><div class="about-faq-answer-inner">
+                <p>Bạn truy cập mục Tra cứu lịch hẹn trên trang chủ, nhập mã lịch hẹn cùng số điện thoại hoặc email đã đăng ký để kiểm tra và hủy lịch nhanh chóng.</p>
+              </div></div>
+            </article>
+            <article class="about-faq-item">
+              <button class="about-faq-question" type="button" aria-expanded="false" aria-controls="aboutFaqAnswer4">
+                <span>Đi khám cần mang theo những gì?</span><span class="about-faq-symbol" aria-hidden="true">+</span>
+              </button>
+              <div class="about-faq-answer" id="aboutFaqAnswer4" aria-hidden="true"><div class="about-faq-answer-inner">
+                <p>Bạn nên mang theo giấy tờ tùy thân (CCCD), sổ khám bệnh, đơn thuốc đang sử dụng hoặc kết quả xét nghiệm/chẩn đoán hình ảnh gần nhất (nếu có).</p>
+              </div></div>
+            </article>
+          </div>
         </div>
       </div>
     </section>
@@ -156,35 +239,8 @@
           <p>Chọn chuyên khoa, bác sĩ và khung giờ phù hợp chỉ trong vài bước.</p>
         </div>
         <div class="about-cta-actions">
-          <a class="about-button about-button-primary" href="index.html?action=booking">Đặt lịch khám ngay <span aria-hidden="true">→</span></a>
-          <a class="about-button about-button-secondary" href="#lien-he">Liên hệ với chúng tôi</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="about-section about-faq" id="faq" aria-labelledby="faqTitle">
-      <div class="container">
-        <div class="about-section-heading">
-          <span class="about-eyebrow"><span></span> HỖ TRỢ BỆNH NHÂN</span>
-          <h2 id="faqTitle">Câu hỏi thường gặp</h2>
-        </div>
-        <div class="about-faq-list">
-          <details>
-            <summary>Đặt lịch khám trước bao lâu?</summary>
-            <p>Bạn có thể đặt lịch trước để chọn khung giờ phù hợp. Lịch khám chỉ được xác nhận sau khi phòng khám tiếp nhận yêu cầu.</p>
-          </details>
-          <details>
-            <summary>Có cần thanh toán trước khi đặt lịch không?</summary>
-            <p>Không cần thanh toán trước khi gửi yêu cầu đặt lịch khám.</p>
-          </details>
-          <details>
-            <summary>Làm sao để đổi hoặc hủy lịch hẹn?</summary>
-            <p>Tra cứu lịch hẹn bằng mã lịch và số điện thoại hoặc email đã đăng ký, sau đó làm theo hướng dẫn trên trang tra cứu.</p>
-          </details>
-          <details>
-            <summary>Đi khám cần mang theo những gì?</summary>
-            <p>Vui lòng mang theo giấy tờ tùy thân, thông tin lịch hẹn và các kết quả khám hoặc đơn thuốc liên quan nếu có.</p>
-          </details>
+          <a class="about-button about-button-primary" href="index.html#dat-lich-kham">Đặt lịch khám ngay <span aria-hidden="true">→</span></a>
+          <a class="about-button about-button-secondary" href="index.html#chuyen-khoa">Khám phá chuyên khoa</a>
         </div>
       </div>
     </section>
@@ -209,11 +265,11 @@
         <div class="footer-column">
           <h2 class="footer-heading">Hỗ trợ bệnh nhân</h2>
           <ul class="footer-links">
-            <li><a href="index.html#quy-trinh">Quy trình đặt lịch khám</a></li>
+            <li><a href="index.html#dat-lich-kham">Quy trình đặt lịch khám</a></li>
             <li><a href="index.html#tra-cuu-lich-hen">Tra cứu lịch hẹn</a></li>
-            <li><a href="index.html?view=specialties">Chuyên khoa khám bệnh</a></li>
-            <li><a href="about.html#faq">Câu hỏi thường gặp (FAQ)</a></li>
-            <li><a href="contact.html#support-form">Gửi yêu cầu hỗ trợ</a></li>
+            <li><a href="index.html#chuyen-khoa">Chuyên khoa khám bệnh</a></li>
+            <li><a href="about.html#cau-hoi-thuong-gap">Câu hỏi thường gặp (FAQ)</a></li>
+            <li><a href="#lien-he">Liên hệ chúng tôi</a></li>
           </ul>
         </div>
 

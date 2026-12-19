@@ -70,6 +70,201 @@ img {
   display: block;
 }
 
+.confirm-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.confirm-modal {
+  width: min(100%, 440px);
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
+  color: #1e293b;
+  font-family: 'Be Vietnam Pro', sans-serif;
+}
+
+.confirm-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px 0;
+}
+
+.confirm-modal-header h2 {
+  margin: 0;
+  color: #0f3d32;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.confirm-modal-close {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  font: inherit;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.confirm-modal-close:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+.confirm-modal-content {
+  padding: 12px 22px 20px;
+}
+
+.confirm-modal-content > p {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.confirm-modal-prompt-field {
+  margin-top: 16px;
+}
+
+.confirm-modal-summary + .confirm-modal-prompt-field {
+  margin-top: 18px;
+}
+
+.confirm-modal-prompt-field label {
+  display: block;
+  margin-bottom: 7px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.confirm-modal-prompt-field textarea {
+  display: block;
+  width: 100%;
+  min-height: 86px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  outline: none;
+  background: #fff;
+  color: #1e293b;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+  resize: vertical;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.confirm-modal-prompt-field textarea:focus {
+  border-color: #148868;
+  box-shadow: 0 0 0 3px rgba(20, 136, 104, 0.12);
+}
+
+.confirm-modal-prompt-field textarea::placeholder {
+  color: #94a3b8;
+}
+
+.confirm-modal-prompt-error {
+  margin: 6px 0 0;
+  color: #dc2626;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.confirm-modal-summary {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid #eef2f5;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.confirm-modal-summary p {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.confirm-modal-summary p + p {
+  margin-top: 6px;
+}
+
+.confirm-modal-summary span {
+  color: #64748b;
+}
+
+.confirm-modal-summary strong {
+  color: #1e293b;
+  font-weight: 600;
+  text-align: right;
+}
+
+.confirm-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px 20px;
+  border-top: 1px solid #eef2f5;
+}
+
+.confirm-modal-button {
+  min-height: 40px;
+  padding: 8px 15px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.confirm-modal-button:hover {
+  background: #f8fafc;
+}
+
+.confirm-modal-submit {
+  border-color: #148868;
+  background: #148868;
+  color: #fff;
+}
+
+.confirm-modal-submit:hover {
+  border-color: #0f6e53;
+  background: #0f6e53;
+}
+
+.confirm-modal-submit.is-danger {
+  border-color: #dc2626;
+  background: #dc2626;
+}
+
+.confirm-modal-submit.is-danger:hover {
+  border-color: #b91c1c;
+  background: #b91c1c;
+}
+
 /* ==================== HEADER ==================== */
 .site-header {
   background: var(--white);
@@ -357,9 +552,9 @@ img {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   border: 0;
-  background: linear-gradient(135deg, #148868 0%, #0f6e53 100%);
+  background: #148868;
   box-shadow: 0 4px 12px rgba(20, 136, 104, 0.22);
   color: #fff !important;
   padding: 10px 18px;
@@ -371,6 +566,14 @@ img {
   white-space: nowrap;
   text-decoration: none;
   transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.site-header--main .nav-cta-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  filter: brightness(0) invert(1);
 }
 
 .site-header--main .nav-btn-book:hover {
@@ -5278,4 +5481,860 @@ img {
   .booking-stepper .step-label {
     font-size: 11.5px;
   }
+}
+
+#dat-lich-kham,
+#tra-cuu-lich-hen,
+#chuyen-khoa,
+#doi-ngu-bac-si,
+#co-so-vat-chat,
+#cau-hoi-thuong-gap,
+#lien-he {
+  scroll-margin-top: 92px;
+}
+
+.booking-stepper,
+.booking-main-card {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.booking-main-card {
+  width: 100%;
+}
+
+.booking-date-layout,
+.booking-time-layout {
+  align-items: start;
+}
+
+.booking-calendar-day {
+  box-sizing: border-box;
+  display: flex;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  padding: 0;
+}
+
+.time-slots-grid {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.booking-shift-tabs button.unavailable {
+  opacity: 0.55;
+}
+
+.booking-summary-note {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#view-home .home-why-section {
+  grid-template-columns: 0.92fr 1.08fr;
+  gap: 40px;
+  align-items: center;
+}
+
+#view-home .home-why-image {
+  width: 100%;
+  height: 330px;
+  max-height: 340px;
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+#view-home .home-why-image .home-clinic-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left center;
+  border-radius: 20px;
+}
+
+#view-home .home-why-title {
+  max-width: 38ch;
+  font-size: clamp(24px, 2.25vw, 31px);
+}
+
+#view-home .home-benefits {
+  margin-top: 24px;
+}
+
+#view-home .home-benefit {
+  padding-right: 8px;
+  padding-left: 8px;
+}
+
+#view-home .home-benefit:first-child {
+  padding-left: 0;
+  padding-right: 8px;
+}
+
+#view-home .home-benefit + .home-benefit {
+  padding-right: 8px;
+  padding-left: 8px;
+}
+
+.doctors-grid-home .doctor-avatar-wrap {
+  height: 222px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+
+.doctors-grid-home .doctor-avatar {
+  height: 193px;
+  object-position: center top;
+  transform: scale(1.15);
+  transform-origin: center top;
+}
+
+@media (max-width: 768px) {
+  .booking-date-layout,
+  .booking-time-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .time-slots-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  #view-home .home-why-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  #view-home .home-why-image {
+    height: 240px;
+    max-height: 240px;
+  }
+
+  #view-home .home-why-image .home-clinic-image {
+    height: 240px !important;
+    max-height: 240px !important;
+  }
+
+  #view-home .home-benefit,
+  #view-home .home-benefit:first-child,
+  #view-home .home-benefit + .home-benefit {
+    padding-right: 0;
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 575px) {
+  .booking-calendar {
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .booking-calendar-grid {
+    gap: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .booking-calendar {
+    overflow-x: auto;
+  }
+
+  .booking-calendar-weekdays,
+  .booking-calendar-days {
+    min-width: 308px;
+  }
+}
+
+#navPendingBadge {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fdecec;
+  color: #c85a5a;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+#adminToastStack {
+  position: fixed;
+  top: 76px;
+  right: 20px;
+  z-index: 1500;
+  display: flex;
+  width: 356px;
+  max-width: calc(100vw - 24px);
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.clinic-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e2f0eb;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 10px 28px rgba(15, 76, 69, 0.08);
+  pointer-events: auto;
+  opacity: 0;
+  transform: translateX(24px);
+  transition: transform 0.28s ease-out, opacity 0.22s ease;
+}
+
+.clinic-toast.is-visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.clinic-toast.is-closing {
+  opacity: 0;
+  transform: translateX(12px);
+}
+
+.clinic-toast-icon {
+  display: flex;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #e7f6f1;
+  color: #128a74;
+  font-size: 17px;
+}
+
+.clinic-toast-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.clinic-toast-heading,
+.clinic-toast-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.clinic-toast-heading > strong {
+  color: #123c36;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.clinic-toast-close {
+  flex: 0 0 auto;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: #8ca39e;
+  cursor: pointer;
+  font: inherit;
+  font-size: 21px;
+  line-height: 1;
+}
+
+.clinic-toast-close:hover {
+  color: #123c36;
+}
+
+.clinic-toast-description,
+.clinic-toast-details {
+  margin: 4px 0 0;
+}
+
+.clinic-toast-description {
+  color: #4d6964;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.clinic-toast-description strong {
+  font-weight: 600;
+}
+
+.clinic-toast-details {
+  color: #6c8580;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.clinic-toast-footer {
+  margin-top: 10px;
+}
+
+.clinic-toast-status {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fff4e5;
+  color: #b9721d;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.clinic-toast-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0f766e;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.clinic-toast-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  #adminToastStack {
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+}
+
+.admin-notif {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.admin-site-header {
+  z-index: 1700;
+}
+
+#adminNotifBtn {
+  position: relative;
+  display: flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #dcece6;
+  border-radius: 10px;
+  background: #f4faf7;
+  color: #0f766e;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+#adminNotifBtn:hover {
+  border-color: #d3e9e1;
+  background: #e7f6f0;
+}
+
+#adminNotifDot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #e57373;
+}
+
+#adminNotifPanel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 1600;
+  width: 344px;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  border: 1px solid #e2f0eb;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(15, 76, 69, 0.09);
+  color: #123c36;
+}
+
+#adminNotifPanel[hidden] {
+  display: none;
+}
+
+.admin-notif-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  border-bottom: 1px solid #e7f2ee;
+  background: #f6fbf9;
+}
+
+.admin-notif-panel-header h2 {
+  margin: 0;
+  color: #123c36;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#adminNotifCount {
+  display: inline-flex;
+  min-width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e8f6f1;
+  color: #0f766e;
+  font-size: 11.5px;
+}
+
+#adminSoundToggle {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border: 1px solid #dcece6;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #4d6964;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#adminSoundToggle:hover {
+  background: #ebf7f2;
+  color: #0f766e;
+}
+
+#adminNotifList {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.admin-notif-empty {
+  margin: 0;
+  padding: 25px 16px;
+  color: #6c8580;
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.admin-notif-item {
+  display: block;
+  width: 100%;
+  padding: 12px 15px;
+  border: 0;
+  border-bottom: 1px solid #edf4f1;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: background-color 0.16s ease;
+}
+
+.admin-notif-item:hover {
+  background: #f8fcfa;
+}
+
+.admin-notif-item-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-notif-item-heading > strong {
+  overflow: hidden;
+  color: #234a43;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-notif-code {
+  flex: 0 0 auto;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #e8f6f1;
+  color: #0f766e;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.admin-notif-item-details {
+  display: block;
+  margin-top: 4px;
+  color: #6c8580;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.admin-notif-panel-footer {
+  padding: 10px 12px;
+  background: #f8fcfa;
+}
+
+#adminNotifViewAll {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #0f766e;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+  transition: background-color 0.16s ease;
+}
+
+#adminNotifViewAll:hover {
+  background: #ebf7f2;
+}
+
+.clinic-action-dialog {
+  width: min(520px, calc(100% - 32px));
+  max-width: 520px;
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #e2f0eb;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 18px 48px rgba(15, 76, 69, 0.16);
+  color: #123c36;
+  font-family: 'Be Vietnam Pro', sans-serif;
+}
+
+.clinic-action-dialog::backdrop {
+  background: rgba(15, 54, 48, 0.38);
+  backdrop-filter: blur(2px);
+}
+
+.clinic-action-form {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+}
+
+.clinic-action-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.clinic-action-heading h2 {
+  margin: 0;
+  color: #123c36;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.clinic-action-close {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #78918b;
+  cursor: pointer;
+  font: inherit;
+  font-size: 23px;
+  line-height: 1;
+}
+
+.clinic-action-close:hover:not(:disabled) {
+  background: #f0f7f4;
+  color: #123c36;
+}
+
+.clinic-action-close:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.clinic-action-intro {
+  margin: -6px 0 0;
+  color: #5d7771;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.clinic-action-summary {
+  display: grid;
+  gap: 9px;
+  padding: 13px 15px;
+  border: 1px solid #e4f0eb;
+  border-radius: 10px;
+  background: #f7fbf9;
+}
+
+.clinic-action-summary > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.clinic-action-summary span {
+  flex: 0 0 auto;
+  color: #69817b;
+}
+
+.clinic-action-summary strong {
+  color: #274c45;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.clinic-action-field {
+  display: grid;
+  gap: 7px;
+  color: #244a43;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.clinic-action-label-text > span {
+  color: #6b837d;
+  font-weight: 400;
+}
+
+.clinic-action-field textarea {
+  width: 100%;
+  min-height: 92px;
+  padding: 10px 12px;
+  border: 1px solid #d5e8e1;
+  border-radius: 9px;
+  outline: none;
+  background: #fff;
+  color: #234a43;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+  resize: vertical;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.clinic-action-field textarea:focus {
+  border-color: #54a18b;
+  box-shadow: 0 0 0 3px rgba(18, 138, 116, 0.1);
+}
+
+.clinic-action-field textarea:disabled {
+  background: #f5f8f6;
+  color: #6c8580;
+}
+
+.clinic-action-field textarea::placeholder {
+  color: #99aaa5;
+}
+
+.clinic-action-counter {
+  justify-self: end;
+  color: #7d918c;
+  font-size: 11.5px;
+  font-weight: 400;
+}
+
+.clinic-action-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.clinic-action-button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #dcebe5;
+  border-radius: 8px;
+  background: #fff;
+  color: #48635d;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+}
+
+.clinic-action-secondary:hover:not(:disabled) {
+  background: #f2f8f5;
+}
+
+.clinic-action-danger {
+  border-color: #e8bebe;
+  background: #fff8f8;
+  color: #bd5656;
+}
+
+.clinic-action-danger:hover:not(:disabled) {
+  border-color: #dd9f9f;
+  background: #fff0f0;
+}
+
+.clinic-action-danger:disabled,
+.clinic-action-secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+
+.clinic-toast-feedback {
+  align-items: center;
+}
+
+.clinic-toast--success {
+  border-color: #cde9df;
+}
+
+.clinic-toast--success .clinic-toast-icon {
+  background: #e7f6f1;
+  color: #128a74;
+}
+
+.clinic-toast--error {
+  border-color: #f5d0d0;
+}
+
+.clinic-toast--error .clinic-toast-icon {
+  background: #fff2f2;
+  color: #c85a5a;
+}
+
+.clinic-toast-feedback-message {
+  margin: 0;
+  color: #365a53;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+#patientToastStack {
+  position: fixed;
+  top: 76px;
+  right: 20px;
+  z-index: 1500;
+  display: flex;
+  width: 356px;
+  max-width: calc(100vw - 24px);
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.patient-action-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #cde9df;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(15, 76, 69, 0.08);
+  opacity: 0;
+  pointer-events: auto;
+  transform: translateX(24px);
+  transition: transform 0.28s ease-out, opacity 0.22s ease;
+}
+
+.patient-action-toast.is-visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.patient-action-toast.is-closing {
+  opacity: 0;
+  transform: translateX(12px);
+}
+
+.patient-action-toast--error {
+  border-color: #f5d0d0;
+}
+
+.patient-action-toast-icon {
+  display: flex;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #e7f6f1;
+  color: #128a74;
+  font-size: 15px;
+}
+
+.patient-action-toast--error .patient-action-toast-icon {
+  background: #fff2f2;
+  color: #c85a5a;
+}
+
+.patient-action-toast p {
+  flex: 1;
+  margin: 0;
+  color: #365a53;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.patient-action-toast--error p {
+  color: #8f4b4b;
+}
+
+.patient-action-toast > button {
+  flex: 0 0 auto;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: #8ca39e;
+  cursor: pointer;
+  font: inherit;
+  font-size: 21px;
+  line-height: 1;
+}
+
+.patient-action-toast > button:hover {
+  color: #123c36;
+}
+
+@media (max-width: 640px) {
+  #patientToastStack {
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+}
+
+dialog[open] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
 }

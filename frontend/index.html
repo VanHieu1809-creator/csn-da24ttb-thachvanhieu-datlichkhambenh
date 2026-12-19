@@ -621,7 +621,7 @@
   <!-- KHU VỰC 1: HEADER -->
   <header class="site-header site-header--main">
     <div class="container header-inner">
-      <a class="brand-logo" href="#view-home" onclick="event.preventDefault(); switchView('home')" aria-label="Hiếu Tâm Clinic - Trang chủ">
+      <a class="brand-logo" href="index.html" onclick="event.preventDefault(); switchView('home')" aria-label="Hiếu Tâm Clinic - Trang chủ">
         <div class="brand-icon-heart">
           <img class="brand-mark" src="images/logo-icon.png" alt="Logo Hiếu Tâm Clinic" width="44" height="54">
         </div>
@@ -633,20 +633,20 @@
 
       <div class="header-content" id="headerContent">
         <nav class="main-nav" id="mainNav" aria-label="Điều hướng chính">
-          <a class="nav-link active" data-view="home" onclick="switchView('home')">Trang chủ</a>
+          <a class="nav-link active" href="index.html" data-view="home" aria-current="page" onclick="event.preventDefault(); switchView('home')">Trang chủ</a>
           <div class="nav-dropdown" id="aboutDropdown">
             <a href="about.html" class="nav-link nav-dropdown-trigger" id="aboutMenuToggle" aria-expanded="false" aria-controls="aboutSubmenu">
               Giới thiệu
             </a>
             <div class="nav-dropdown-menu" id="aboutSubmenu" aria-labelledby="aboutMenuToggle">
             <a href="about.html" class="nav-dropdown-item">Về Hiếu Tâm Clinic</a>
-            <a href="#dat-lich-kham" class="nav-dropdown-item" onclick="event.preventDefault(); scrollToHomeSection('dat-lich-kham')">Quy trình đặt lịch khám</a>
+            <a href="index.html#dat-lich-kham" class="nav-dropdown-item" onclick="event.preventDefault(); scrollToHomeSection('dat-lich-kham')">Quy trình đặt lịch khám</a>
             <a href="#lien-he" class="nav-dropdown-item">Địa chỉ</a>
             </div>
           </div>
-          <a class="nav-link" data-view="specialties" onclick="switchView('specialties')">Chuyên khoa</a>
-          <a class="nav-link" data-view="doctors" onclick="switchView('doctors')">Đội ngũ bác sĩ</a>
-          <a href="#tra-cuu-lich-hen" class="nav-link" data-view="lookup" onclick="event.preventDefault(); scrollToHomeSection('tra-cuu-lich-hen', 'lookup')">Tra cứu lịch hẹn</a>
+          <a class="nav-link" href="index.html#chuyen-khoa" data-view="specialties" onclick="event.preventDefault(); navigateToViewSection('specialties', 'chuyen-khoa')">Chuyên khoa</a>
+          <a class="nav-link" href="index.html#doi-ngu-bac-si" data-view="doctors" onclick="event.preventDefault(); navigateToViewSection('doctors', 'doi-ngu-bac-si')">Đội ngũ bác sĩ</a>
+          <a href="index.html#tra-cuu-lich-hen" class="nav-link" data-view="lookup" onclick="event.preventDefault(); scrollToHomeSection('tra-cuu-lich-hen', 'lookup')">Tra cứu lịch hẹn</a>
           <a class="nav-link" href="#lien-he">Liên hệ</a>
         </nav>
 
@@ -655,7 +655,7 @@
             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
           </button>
           <button type="button" class="nav-btn-book" onclick="startBooking()">
-            Đặt lịch khám <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+            <img src="images/icons/calendar-check.svg" alt="" aria-hidden="true" class="nav-cta-icon">Đặt lịch khám
           </button>
           <a class="btn-login-rect" id="headerLoginBtn" href="login.html">Đăng nhập</a>
         </div>
@@ -886,7 +886,7 @@
             <div class="section-eyebrow">CƠ SỞ VẬT CHẤT</div>
             <h2 class="section-title">Không gian chăm sóc sức khỏe hiện đại.</h2>
             <p class="section-desc">Hiếu Tâm Clinic được trang bị cơ sở vật chất hiện đại, sạch sẽ và thân thiện để mang lại trải nghiệm khám chữa bệnh tốt nhất.</p>
-            <a class="btn btn-primary facilities-cta" href="about.html">Khám phá không gian <span aria-hidden="true">→</span></a>
+            <a class="btn btn-primary facilities-cta" href="about.html#co-so-vat-chat">Khám phá không gian <span aria-hidden="true">→</span></a>
           </div>
           <div class="facilities-images">
             <div class="image-placeholder facility-main-placeholder">
@@ -1074,7 +1074,7 @@
 
   <!-- ==================== VIEW 2: TRANG CHUYÊN KHOA ==================== -->
   <div id="view-specialties" class="page-view">
-    <section class="page-banner">
+    <section class="page-banner" id="chuyen-khoa">
       <div class="container" style="display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap;">
         <div>
           <div class="breadcrumb"><a onclick="switchView('home')" style="cursor:pointer;">Trang chủ</a> › <strong>Chuyên khoa</strong></div>
@@ -1101,7 +1101,7 @@
 
   <!-- ==================== VIEW 3: TRANG ĐỘI NGŨ BÁC SĨ ==================== -->
   <div id="view-doctors" class="page-view">
-    <section class="page-banner">
+    <section class="page-banner" id="doi-ngu-bac-si">
       <div class="container">
         <div class="breadcrumb"><a onclick="switchView('home')" style="cursor:pointer;">Trang chủ</a> › <strong>Đội ngũ bác sĩ</strong></div>
         <h1 style="font-size:32px; font-weight:800; color:var(--primary-dark);">Đội ngũ bác sĩ</h1>
@@ -1195,11 +1195,11 @@
         <div class="footer-column">
           <h2 class="footer-heading">Hỗ trợ bệnh nhân</h2>
           <ul class="footer-links">
-            <li><a href="index.html#quy-trinh">Quy trình đặt lịch khám</a></li>
+            <li><a href="index.html#dat-lich-kham">Quy trình đặt lịch khám</a></li>
             <li><a href="index.html#tra-cuu-lich-hen">Tra cứu lịch hẹn</a></li>
-            <li><a href="index.html?view=specialties">Chuyên khoa khám bệnh</a></li>
-            <li><a href="about.html#faq">Câu hỏi thường gặp (FAQ)</a></li>
-            <li><a href="contact.html#support-form">Gửi yêu cầu hỗ trợ</a></li>
+            <li><a href="index.html#chuyen-khoa">Chuyên khoa khám bệnh</a></li>
+            <li><a href="about.html#cau-hoi-thuong-gap">Câu hỏi thường gặp (FAQ)</a></li>
+            <li><a href="#lien-he">Liên hệ chúng tôi</a></li>
           </ul>
         </div>
 
@@ -1233,7 +1233,32 @@
     </div>
   </div>
 
+  <dialog id="patientCancelDialog" class="clinic-action-dialog" aria-labelledby="patientCancelTitle">
+    <form id="patientCancelForm" class="clinic-action-form">
+      <div class="clinic-action-heading">
+        <h2 id="patientCancelTitle">Xác nhận hủy lịch hẹn</h2>
+        <button type="button" class="clinic-action-close" id="patientCancelClose" aria-label="Đóng hộp thoại">×</button>
+      </div>
+      <p class="clinic-action-intro">Vui lòng kiểm tra thông tin lịch hẹn trước khi xác nhận hủy.</p>
+      <div class="clinic-action-summary">
+        <div><span>Mã lịch hẹn</span><strong id="patientCancelAppointmentCode"></strong></div>
+        <div><span>Bác sĩ</span><strong id="patientCancelDoctorName"></strong></div>
+        <div><span>Ngày và giờ khám</span><strong id="patientCancelAppointmentTime"></strong></div>
+      </div>
+      <label class="clinic-action-field" for="patientCancelReason">
+        <span class="clinic-action-label-text">Lý do hủy <span>(không bắt buộc)</span></span>
+        <textarea id="patientCancelReason" maxlength="255" rows="3" placeholder="Bạn có thể chia sẻ lý do hủy lịch..."></textarea>
+      </label>
+      <div class="clinic-action-buttons">
+        <button type="button" class="clinic-action-button clinic-action-secondary" id="patientCancelDismiss">Đóng</button>
+        <button type="submit" class="clinic-action-button clinic-action-danger" id="patientCancelSubmit">Hủy lịch hẹn</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="patientToastStack" aria-live="polite" aria-atomic="false"></div>
+
   <script src="js/api.js"></script>
+  <script src="js/confirm-modal.js"></script>
   <script src="js/patient.js"></script>
   <script src="js/main.js"></script>
 </body>
