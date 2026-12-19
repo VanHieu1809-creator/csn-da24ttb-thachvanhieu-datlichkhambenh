@@ -2,9 +2,25 @@ document.addEventListener('DOMContentLoaded', () => {
   const nav = document.getElementById('mainNav');
   const menuToggle = document.querySelector('.about-page .mobile-toggle');
   const lightbox = document.getElementById('aboutLightbox');
-  const lightboxImage = lightbox?.querySelector('img');
+  const lightboxImage = lightbox?.querySelector('.about-lightbox-image');
   const lightboxCaption = lightbox?.querySelector('.about-lightbox-caption');
   const lightboxClose = lightbox?.querySelector('.about-lightbox-close');
+  const lightboxCount = lightbox?.querySelector('.about-lightbox-count');
+  const lightboxThumbnails = lightbox?.querySelector('.about-lightbox-thumbnails');
+  const galleryItems = Array.from(document.querySelectorAll('.about-gallery-item'));
+  const lightboxPrevious = lightbox?.querySelector('.about-lightbox-prev');
+  const lightboxNext = lightbox?.querySelector('.about-lightbox-next');
+  const faqItems = Array.from(document.querySelectorAll('.about-faq-item'));
+  let activeImageIndex = 0;
+  let previouslyFocusedElement = null;
+
+  const initialHashTarget = document.getElementById(window.location.hash.slice(1));
+  if (initialHashTarget) {
+    window.setTimeout(() => {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      initialHashTarget.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    }, 80);
+  }
 
   menuToggle?.addEventListener('click', () => {
     const isOpen = nav?.classList.toggle('show') || false;
@@ -28,32 +44,94 @@ document.addEventListener('DOMContentLoaded', () => {
     menuToggle?.setAttribute('aria-label', 'Mở menu');
   });
 
-  document.querySelectorAll('[data-lightbox]').forEach(button => {
-    button.addEventListener('click', () => {
-      if (!lightbox || !lightboxImage || typeof lightbox.showModal !== 'function') return;
-      if (!button.dataset.lightbox) return;
-      lightboxImage.src = button.dataset.lightbox;
-      lightboxImage.alt = button.dataset.lightboxAlt || '';
-      if (lightboxCaption) lightboxCaption.textContent = button.dataset.lightboxCaption || '';
-      lightbox.showModal();
-      lightboxClose?.focus();
+  faqItems.forEach(item => {
+    const question = item.querySelector('.about-faq-question');
+    const answer = item.querySelector('.about-faq-answer');
+    question?.addEventListener('click', () => {
+      const shouldOpen = question.getAttribute('aria-expanded') !== 'true';
+      faqItems.forEach(faqItem => {
+        const faqQuestion = faqItem.querySelector('.about-faq-question');
+        const faqAnswer = faqItem.querySelector('.about-faq-answer');
+        const isOpen = faqItem === item && shouldOpen;
+        faqItem.classList.toggle('is-open', isOpen);
+        faqQuestion?.setAttribute('aria-expanded', String(isOpen));
+        faqAnswer?.setAttribute('aria-hidden', String(!isOpen));
+      });
     });
   });
 
-  lightboxClose?.addEventListener('click', () => lightbox?.close());
+  const showImage = index => {
+    if (!lightboxImage || !lightboxCaption || !lightboxCount || !lightboxThumbnails || galleryItems.length === 0) return;
+    activeImageIndex = (index + galleryItems.length) % galleryItems.length;
+    const item = galleryItems[activeImageIndex];
+    const image = item.querySelector('img');
+    const caption = item.querySelector('figcaption');
+    if (!image || !caption) return;
+    lightboxImage.src = image.currentSrc || image.src;
+    lightboxImage.alt = image.alt;
+    lightboxCaption.textContent = caption.textContent || '';
+    lightboxCount.textContent = `${activeImageIndex + 1} / ${galleryItems.length}`;
+    lightboxThumbnails.querySelectorAll('button').forEach((thumbnail, thumbnailIndex) => {
+      const isActive = thumbnailIndex === activeImageIndex;
+      thumbnail.classList.toggle('is-active', isActive);
+      if (isActive) thumbnail.setAttribute('aria-current', 'true');
+      else thumbnail.removeAttribute('aria-current');
+    });
+  };
+
+  galleryItems.forEach((item, index) => {
+    item.addEventListener('click', () => {
+      if (!lightbox || !lightboxImage) return;
+      previouslyFocusedElement = document.activeElement;
+      showImage(index);
+      lightbox.hidden = false;
+      document.body.classList.add('about-lightbox-open');
+      lightboxClose?.focus();
+    });
+
+    item.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      item.click();
+    });
+
+    const image = item.querySelector('img');
+    const caption = item.querySelector('figcaption');
+    if (!image || !caption || !lightboxThumbnails) return;
+    const thumbnail = document.createElement('button');
+    thumbnail.type = 'button';
+    thumbnail.className = 'about-lightbox-thumbnail';
+    thumbnail.setAttribute('aria-label', `Xem ảnh ${caption.textContent || ''}`);
+    const thumbnailImage = document.createElement('img');
+    thumbnailImage.src = image.src;
+    thumbnailImage.alt = '';
+    thumbnail.append(thumbnailImage);
+    thumbnail.addEventListener('click', () => showImage(index));
+    lightboxThumbnails.append(thumbnail);
+  });
+
+  const closeLightbox = () => {
+    if (!lightbox || lightbox.hidden) return;
+    lightbox.hidden = true;
+    document.body.classList.remove('about-lightbox-open');
+    previouslyFocusedElement?.focus();
+  };
+
+  lightboxClose?.addEventListener('click', closeLightbox);
+  lightboxPrevious?.addEventListener('click', () => showImage(activeImageIndex - 1));
+  lightboxNext?.addEventListener('click', () => showImage(activeImageIndex + 1));
   lightbox?.addEventListener('click', event => {
-    if (event.target === lightbox) lightbox.close();
+    if (event.target === lightbox) closeLightbox();
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && lightbox?.open) {
+    if (!lightbox || lightbox.hidden) return;
+    if (event.key === 'Escape') {
       event.preventDefault();
-      lightbox.close();
-    }
-  });
-  lightbox?.addEventListener('close', () => {
-    if (lightboxImage) {
-      lightboxImage.removeAttribute('src');
-      lightboxImage.alt = '';
+      closeLightbox();
+    } else if (event.key === 'ArrowLeft') {
+      showImage(activeImageIndex - 1);
+    } else if (event.key === 'ArrowRight') {
+      showImage(activeImageIndex + 1);
     }
   });
 });

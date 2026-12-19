@@ -30,6 +30,7 @@ let bookingState = {
 
 let availabilityRequestId = 0;
 let verifiedAppointment = null;
+let patientCancelSubmitting = false;
 
 function escapePatientMarkup(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -190,7 +191,7 @@ function changeBookingMonth(offset) {
 function getSlotShift(slotTime) {
   const [hours, minutes] = String(slotTime).split(':').map(Number);
   const totalMinutes = hours * 60 + minutes;
-  if (totalMinutes >= 7 * 60 + 30 && totalMinutes < 11 * 60 + 30) return 'morning';
+  if (totalMinutes >= 8 * 60 && totalMinutes < 11 * 60 + 30) return 'morning';
   if (totalMinutes >= 13 * 60 + 30 && totalMinutes < 17 * 60) return 'afternoon';
   return '';
 }
@@ -207,7 +208,9 @@ function renderBookingSummary(date, showChangeDate = false) {
       <dl class="booking-summary-details">
         <div><dt>Bác sĩ</dt><dd>${escapePatientMarkup(bookingState.doctorName)}</dd></div>
         <div><dt>Chuyên khoa</dt><dd>${escapePatientMarkup(bookingState.specialtyName)}</dd></div>
+        <div><dt>Phòng khám</dt><dd>${escapePatientMarkup(bookingState.room)}</dd></div>
       </dl>
+      <p class="booking-summary-note">Vui lòng đến trước giờ hẹn 10–15 phút để làm thủ tục.</p>
       ${showChangeDate ? '<button type="button" class="btn btn-light-outline booking-change-date" onclick="goToStep(3)">← Đổi ngày</button>' : ''}
     </aside>
   `;
@@ -369,9 +372,7 @@ function renderBookingStep() {
         <div class="booking-step-info">
           <div class="booking-step-icon"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i></div>
           <div>
-            <div class="booking-step-caption">Bước 3 · ${escapePatientMarkup(bookingState.doctorName)}</div>
-            <h3 class="booking-step-title">Chọn ngày khám</h3>
-            <p class="booking-step-description">${escapePatientMarkup(bookingState.specialtyName)}</p>
+            <h3 class="booking-step-title">Bước 3 · Chọn ngày khám</h3>
           </div>
         </div>
         <div class="booking-date-layout">
@@ -415,6 +416,11 @@ function renderBookingStep() {
     const freeSlotCount = shiftSlots.filter(slot => !slot.is_booked).length;
     const morningCount = bookingState.availableSlots.filter(slot => getSlotShift(slot.slot_time) === 'morning' && !slot.is_booked).length;
     const afternoonCount = bookingState.availableSlots.filter(slot => getSlotShift(slot.slot_time) === 'afternoon' && !slot.is_booked).length;
+    const formatShiftCount = count => bookingState.slotsLoading
+      ? 'Đang tải...'
+      : count
+        ? `${count} khung giờ trống`
+        : 'Hết lịch';
     const slotStatus = bookingState.slotsLoading
       ? '<p class="booking-inline-status" role="status">Đang tải khung giờ còn trống...</p>'
       : bookingState.availabilityError
@@ -427,9 +433,7 @@ function renderBookingStep() {
         <div class="booking-step-info">
           <div class="booking-step-icon"><i class="fa-regular fa-clock" aria-hidden="true"></i></div>
           <div>
-            <div class="booking-step-caption">Bước 4 · ${escapePatientMarkup(bookingState.doctorName)}</div>
-            <h3 class="booking-step-title">Chọn khung giờ khám</h3>
-            <p class="booking-step-description">${escapePatientMarkup(bookingState.specialtyName)}</p>
+            <h3 class="booking-step-title">Bước 4 · Chọn khung giờ khám</h3>
           </div>
         </div>
         <div class="booking-time-layout">
@@ -438,11 +442,11 @@ function renderBookingStep() {
             <h4>Chọn ca khám</h4>
             <p class="booking-step-description">Chọn một khung giờ phù hợp với bạn.</p>
             <div class="booking-shift-tabs" role="group" aria-label="Ca khám">
-              <button type="button" class="${bookingState.selectedShift === 'morning' ? 'selected' : ''}" aria-pressed="${bookingState.selectedShift === 'morning'}" onclick="selectBookingShift('morning')">
-                Buổi sáng · 07:30–11:30 <span>Còn ${morningCount} giờ</span>
+              <button type="button" class="${bookingState.selectedShift === 'morning' ? 'selected' : ''} ${!bookingState.slotsLoading && !morningCount ? 'unavailable' : ''}" aria-pressed="${bookingState.selectedShift === 'morning'}" onclick="selectBookingShift('morning')">
+                Buổi sáng · 08:00–11:30 <span>${formatShiftCount(morningCount)}</span>
               </button>
-              <button type="button" class="${bookingState.selectedShift === 'afternoon' ? 'selected' : ''}" aria-pressed="${bookingState.selectedShift === 'afternoon'}" onclick="selectBookingShift('afternoon')">
-                Buổi chiều · 13:30–17:00 <span>Còn ${afternoonCount} giờ</span>
+              <button type="button" class="${bookingState.selectedShift === 'afternoon' ? 'selected' : ''} ${!bookingState.slotsLoading && !afternoonCount ? 'unavailable' : ''}" aria-pressed="${bookingState.selectedShift === 'afternoon'}" onclick="selectBookingShift('afternoon')">
+                Buổi chiều · 13:30–17:00 <span>${formatShiftCount(afternoonCount)}</span>
               </button>
             </div>
             ${bookingState.slotConflictNotice ? `<p class="booking-inline-status booking-error" role="alert">${escapePatientMarkup(bookingState.slotConflictNotice)} Chọn một khung giờ khác bên dưới.</p>` : ''}
@@ -460,7 +464,7 @@ function renderBookingStep() {
               ${!bookingState.slotsLoading && !shiftSlots.length ? '<p class="booking-inline-status">Ca này hiện không có khung giờ trong lịch.</p>' : ''}
             </div>
             ${bookingState.timeSlot ? `<div class="booking-selected-slot"><span>Khung giờ đang chọn</span><strong>${escapePatientMarkup(bookingState.timeSlot.slice(0, 5))} – ${escapePatientMarkup(bookingState.availableSlots.find(slot => slot.slot_time === bookingState.timeSlot)?.end_time?.slice(0, 5) || '')}</strong></div>` : ''}
-            <p class="booking-slot-count" role="status">Còn ${freeSlotCount} khung giờ trong ca này.</p>
+            <p class="booking-slot-count" role="status">${formatShiftCount(freeSlotCount)}</p>
           </section>
         </div>
         <div class="booking-step-actions booking-date-actions">
@@ -983,34 +987,83 @@ async function lookupAppointment() {
   }
 }
 
-async function cancelAppt() {
+function updatePatientCancelDialogState(submitting) {
+  patientCancelSubmitting = submitting;
+  const submitButton = document.getElementById('patientCancelSubmit');
+  const closeButton = document.getElementById('patientCancelClose');
+  const dismissButton = document.getElementById('patientCancelDismiss');
+  const reasonInput = document.getElementById('patientCancelReason');
+  if (!submitButton || !closeButton || !dismissButton || !reasonInput) return;
+  submitButton.disabled = submitting;
+  submitButton.textContent = submitting ? 'Đang hủy...' : 'Hủy lịch hẹn';
+  closeButton.disabled = submitting;
+  dismissButton.disabled = submitting;
+  reasonInput.disabled = submitting;
+}
+
+function cancelAppt() {
   if (!verifiedAppointment) return;
   const appointmentDoctor = verifiedAppointment.doctor_display ||
     `${verifiedAppointment.doctor_degree || ''} ${verifiedAppointment.doctor_name || ''}`.trim();
   const appointmentTime = `${String(verifiedAppointment.slot_time).slice(0, 5)}${verifiedAppointment.end_time ? ` - ${String(verifiedAppointment.end_time).slice(0, 5)}` : ''}`;
-  const confirmed = window.confirm(
-    `Bạn có chắc chắn muốn hủy lịch hẹn ${verifiedAppointment.appointment_code}?\n` +
-    `Bác sĩ: ${appointmentDoctor}\n` +
-    `Thời gian: ${formatClinicDate(verifiedAppointment.appointment_date)} · ${appointmentTime}`
-  );
-  if (!confirmed) return;
+  document.getElementById('patientCancelAppointmentCode').textContent = verifiedAppointment.appointment_code || '';
+  document.getElementById('patientCancelDoctorName').textContent = appointmentDoctor;
+  document.getElementById('patientCancelAppointmentTime').textContent =
+    `${formatClinicDate(verifiedAppointment.appointment_date)} · ${appointmentTime}`;
+  document.getElementById('patientCancelForm').reset();
+  updatePatientCancelDialogState(false);
+  document.getElementById('patientCancelDialog').showModal();
+  document.getElementById('patientCancelReason').focus();
+}
 
-  const button = document.getElementById('cancelAppointmentButton');
-  if (button) button.disabled = true;
-  setLookupMessage('Đang gửi yêu cầu hủy lịch hẹn...', 'status');
+function showPatientActionToast(message, type) {
+  const stack = document.getElementById('patientToastStack');
+  if (!stack) return;
+  while (stack.children.length >= 3) stack.firstElementChild.remove();
+  const icon = type === 'success' ? 'fa-circle-check' : 'fa-triangle-exclamation';
+  const toast = document.createElement('article');
+  toast.className = `patient-action-toast patient-action-toast--${type}`;
+  toast.innerHTML = `
+    <span class="patient-action-toast-icon" aria-hidden="true"><i class="fa-solid ${icon}"></i></span>
+    <p>${escapePatientMarkup(message)}</p>
+    <button type="button" aria-label="Đóng thông báo">×</button>
+  `;
+  const dismiss = () => {
+    if (toast.classList.contains('is-closing')) return;
+    window.clearTimeout(Number(toast.dataset.dismissTimer));
+    toast.classList.add('is-closing');
+    window.setTimeout(() => toast.remove(), 220);
+  };
+  toast.querySelector('button').addEventListener('click', dismiss);
+  toast.dataset.dismissTimer = String(window.setTimeout(dismiss, 7000));
+  stack.append(toast);
+  requestAnimationFrame(() => toast.classList.add('is-visible'));
+}
+
+async function submitPatientCancellation(event) {
+  event.preventDefault();
+  if (!verifiedAppointment || patientCancelSubmitting) return;
+  const appointment = verifiedAppointment;
+  const reason = document.getElementById('patientCancelReason').value.trim();
+  updatePatientCancelDialogState(true);
   try {
     const response = await apiRequest('/public/appointments/cancel', {
       method: 'POST',
       body: JSON.stringify({
-        appointment_code: verifiedAppointment.appointment_code,
-        verifier: document.getElementById('homeLookupContact').value.trim()
+        appointment_code: appointment.appointment_code,
+        verifier: document.getElementById('homeLookupContact').value.trim(),
+        cancel_reason: reason
       })
     });
     if (!response.success) throw new Error(response.message || 'Máy chủ chưa xác nhận hủy lịch.');
-    setLookupMessage(response.message || 'Yêu cầu hủy lịch đã được xác nhận.', 'status');
-    await lookupAppointment();
+    patientCancelSubmitting = false;
+    document.getElementById('patientCancelDialog').close();
+    verifiedAppointment = { ...appointment, status: 'cancelled' };
+    renderAppointmentResult(verifiedAppointment);
+    showPatientActionToast('Đã hủy lịch hẹn thành công. Khung giờ đã được mở trống trở lại.', 'success');
   } catch (error) {
-    setLookupMessage(error.message || 'Không thể hủy lịch lúc này. Lịch hẹn chưa được cập nhật.');
+    updatePatientCancelDialogState(false);
+    showPatientActionToast(error.message || 'Không thể hủy lịch lúc này. Vui lòng thử lại.', 'error');
     console.error('Hủy lịch hẹn thất bại:', error.message);
   }
 }
@@ -1024,4 +1077,20 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('homeLookupResult')?.addEventListener('click', event => {
     if (event.target.closest('#cancelAppointmentButton')) cancelAppt();
   });
+  const cancelDialog = document.getElementById('patientCancelDialog');
+  cancelDialog?.addEventListener('cancel', event => {
+    if (patientCancelSubmitting) event.preventDefault();
+  });
+  cancelDialog?.addEventListener('close', () => {
+    if (patientCancelSubmitting) return;
+    document.getElementById('patientCancelForm').reset();
+    updatePatientCancelDialogState(false);
+  });
+  document.getElementById('patientCancelClose')?.addEventListener('click', () => {
+    if (!patientCancelSubmitting) cancelDialog.close();
+  });
+  document.getElementById('patientCancelDismiss')?.addEventListener('click', () => {
+    if (!patientCancelSubmitting) cancelDialog.close();
+  });
+  document.getElementById('patientCancelForm')?.addEventListener('submit', submitPatientCancellation);
 });

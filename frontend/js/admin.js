@@ -52,6 +52,14 @@ let adminShiftRequestId = 0;
 let adminDashboardRequestId = 0;
 let adminAppointmentsChart = null;
 let adminSpecialtyChart = null;
+const knownPendingIds = new Set();
+let latestPendingAppointments = [];
+let isFirstPendingSync = true;
+let adminPendingSyncTimer = null;
+let adminPendingSyncRequestId = 0;
+let adminRejectAppointmentId = null;
+let adminRejectSubmitting = false;
+const adminSoundStorageKey = 'adminSoundEnabled';
 const adminShiftsById = new Map();
 const adminSpecialtiesById = new Map();
 const adminDashboardNumberFormatter = new Intl.NumberFormat('vi-VN');
@@ -63,6 +71,270 @@ const adminFeaturedSpecialties = [
   { label: 'Tai Mũi Họng', names: ['tai mũi họng'] },
   { label: 'Da Liễu', names: ['da liễu'] }
 ];
+
+function updateAdminPendingBadge() {
+  const badge = document.getElementById('navPendingBadge');
+  const count = knownPendingIds.size;
+  if (badge) {
+    badge.textContent = String(count);
+    badge.hidden = count === 0;
+    badge.setAttribute('aria-label', `${count} lịch hẹn chờ duyệt`);
+  }
+  const dot = document.getElementById('adminNotifDot');
+  if (dot) dot.hidden = count === 0;
+  const countLabel = document.getElementById('adminNotifCount');
+  if (countLabel) countLabel.textContent = String(count);
+  renderAdminPendingNotifications();
+}
+
+function isAdminSoundEnabled() {
+  return localStorage.getItem(adminSoundStorageKey) !== 'false';
+}
+
+function updateAdminSoundToggle() {
+  const button = document.getElementById('adminSoundToggle');
+  if (!button) return;
+  const enabled = isAdminSoundEnabled();
+  button.textContent = `Âm thanh: ${enabled ? 'Bật' : 'Tắt'}`;
+  button.setAttribute('aria-pressed', String(enabled));
+}
+
+function renderAdminPendingNotifications() {
+  const list = document.getElementById('adminNotifList');
+  if (!list) return;
+  const appointments = latestPendingAppointments.slice(0, 6);
+  if (!appointments.length) {
+    list.innerHTML = '<p class="admin-notif-empty">Hiện chưa có lịch hẹn chờ duyệt.</p>';
+    return;
+  }
+  list.innerHTML = appointments.map(appointment => {
+    const patientName = escapeAdminMarkup(appointment.patient_name || 'Bệnh nhân');
+    const appointmentCode = escapeAdminMarkup(appointment.appointment_code || 'Chưa có mã');
+    const doctorName = String(appointment.doctor_name || appointment.doctor_display || '').trim();
+    const details = [
+      String(appointment.slot_time || '').slice(0, 5),
+      formatAdminToastDate(appointment.appointment_date),
+      doctorName
+    ].filter(Boolean).map(escapeAdminMarkup).join(' · ');
+    return `
+      <button type="button" class="admin-notif-item">
+        <span class="admin-notif-item-heading">
+          <strong>${patientName}</strong>
+          <span class="admin-notif-code">${appointmentCode}</span>
+        </span>
+        <span class="admin-notif-item-details">${details}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function closeAdminNotifPanel() {
+  const panel = document.getElementById('adminNotifPanel');
+  const button = document.getElementById('adminNotifBtn');
+  if (panel) panel.hidden = true;
+  if (button) button.setAttribute('aria-expanded', 'false');
+}
+
+function openAdminPendingAppointments() {
+  closeAdminNotifPanel();
+  document.getElementById('adminAppointmentStatusFilter').value = 'pending';
+  document.getElementById('adminAppointmentSearch').value = '';
+  const appointmentsLink = document.querySelector('.admin-sidebar .sidebar-menu li:nth-child(2) a');
+  switchAdminTab('appointments', appointmentsLink);
+}
+
+function initializeAdminNotifications() {
+  const button = document.getElementById('adminNotifBtn');
+  const panel = document.getElementById('adminNotifPanel');
+  button?.addEventListener('click', () => {
+    const shouldOpen = panel.hidden;
+    panel.hidden = !shouldOpen;
+    button.setAttribute('aria-expanded', String(shouldOpen));
+    if (shouldOpen) {
+      const stack = document.getElementById('adminToastStack');
+      while (stack?.firstElementChild) dismissAdminToast(stack.firstElementChild, true);
+    }
+  });
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.admin-notif')) closeAdminNotifPanel();
+  });
+  document.getElementById('adminSoundToggle')?.addEventListener('click', () => {
+    localStorage.setItem(adminSoundStorageKey, String(!isAdminSoundEnabled()));
+    updateAdminSoundToggle();
+  });
+  document.getElementById('adminNotifList')?.addEventListener('click', event => {
+    if (event.target.closest('.admin-notif-item')) openAdminPendingAppointments();
+  });
+  document.getElementById('adminNotifViewAll')?.addEventListener('click', openAdminPendingAppointments);
+  updateAdminSoundToggle();
+}
+
+function formatAdminToastDate(value) {
+  const date = String(value || '').slice(0, 10);
+  const match = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : date;
+}
+
+function playAdminAppointmentChime() {
+  if (!isAdminSoundEnabled()) return;
+  let audioContext;
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    audioContext = new AudioContextClass();
+    if (audioContext.state === 'suspended') {
+      audioContext.close().catch(() => {});
+      return;
+    }
+    const noteDuration = 0.56;
+    [392, 523.25, 659.25, 783.99].forEach((frequency, index) => {
+      const start = audioContext.currentTime + index * 0.6;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, start);
+      oscillator.connect(gain);
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(0.04, start + 0.08);
+      gain.gain.setValueAtTime(0.04, start + 0.36);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + noteDuration);
+      gain.connect(audioContext.destination);
+      oscillator.start(start);
+      oscillator.stop(start + noteDuration);
+    });
+    window.setTimeout(() => audioContext.close().catch(() => {}), 2600);
+  } catch {
+    if (audioContext) audioContext.close().catch(() => {});
+  }
+}
+
+function dismissAdminToast(toast, immediate = false) {
+  if (!toast || toast.dataset.closing === 'true') return;
+  window.clearTimeout(Number(toast.dataset.dismissTimer));
+  toast.dataset.closing = 'true';
+  if (immediate) {
+    toast.remove();
+    return;
+  }
+  toast.classList.add('is-closing');
+  window.setTimeout(() => toast.remove(), 220);
+}
+
+function showAdminStatusToast(message, type) {
+  const stack = document.getElementById('adminToastStack');
+  if (!stack) return;
+  while (stack.children.length >= 3) {
+    dismissAdminToast(stack.firstElementChild, true);
+  }
+  const icon = type === 'success' ? 'fa-circle-check' : 'fa-triangle-exclamation';
+  const toast = document.createElement('article');
+  toast.className = `clinic-toast clinic-toast-feedback clinic-toast--${type}`;
+  toast.dataset.dismissTimer = String(window.setTimeout(() => dismissAdminToast(toast), 8000));
+  toast.innerHTML = `
+    <div class="clinic-toast-icon" aria-hidden="true"><i class="fa-solid ${icon}"></i></div>
+    <div class="clinic-toast-content"><p class="clinic-toast-feedback-message">${escapeAdminMarkup(message)}</p></div>
+    <button type="button" class="clinic-toast-close" aria-label="Đóng thông báo">×</button>
+  `;
+  toast.querySelector('.clinic-toast-close').addEventListener('click', () => dismissAdminToast(toast));
+  stack.append(toast);
+  requestAnimationFrame(() => toast.classList.add('is-visible'));
+}
+
+function showAdminAppointmentToast(appointment) {
+  const stack = document.getElementById('adminToastStack');
+  if (!stack) return;
+  while (stack.children.length >= 3) {
+    dismissAdminToast(stack.firstElementChild, true);
+  }
+
+  const patientName = escapeAdminMarkup(appointment.patient_name || 'Bệnh nhân');
+  const doctorName = String(appointment.doctor_name || appointment.doctor_display || '').trim();
+  const details = [
+    String(appointment.slot_time || '').slice(0, 5),
+    formatAdminToastDate(appointment.appointment_date),
+    doctorName
+  ].filter(Boolean).map(escapeAdminMarkup).join(' · ');
+  const toast = document.createElement('article');
+  toast.className = 'clinic-toast';
+  toast.dataset.dismissTimer = String(window.setTimeout(() => dismissAdminToast(toast), 8000));
+  toast.innerHTML = `
+    <div class="clinic-toast-icon" aria-hidden="true"><i class="fa-regular fa-calendar-check"></i></div>
+    <div class="clinic-toast-content">
+      <div class="clinic-toast-heading">
+        <strong>Có lịch hẹn mới!</strong>
+        <button type="button" class="clinic-toast-close" aria-label="Đóng thông báo">×</button>
+      </div>
+      <p class="clinic-toast-description">Bệnh nhân <strong>${patientName}</strong> vừa đặt lịch khám.</p>
+      <p class="clinic-toast-details">${details}</p>
+      <div class="clinic-toast-footer">
+        <span class="clinic-toast-status">Chờ duyệt</span>
+        <button type="button" class="clinic-toast-link">Xem chi tiết →</button>
+      </div>
+    </div>
+  `;
+  toast.addEventListener('mouseenter', () => {
+    window.clearTimeout(Number(toast.dataset.dismissTimer));
+  });
+  toast.addEventListener('mouseleave', () => {
+    window.clearTimeout(Number(toast.dataset.dismissTimer));
+    toast.dataset.dismissTimer = String(window.setTimeout(() => dismissAdminToast(toast), 3000));
+  });
+  toast.querySelector('.clinic-toast-close').addEventListener('click', () => dismissAdminToast(toast));
+  toast.querySelector('.clinic-toast-link').addEventListener('click', () => {
+    dismissAdminToast(toast);
+    document.getElementById('adminAppointmentStatusFilter').value = 'pending';
+    document.getElementById('adminAppointmentSearch').value = '';
+    const appointmentsLink = document.querySelector('.admin-sidebar .sidebar-menu li:nth-child(2) a');
+    switchAdminTab('appointments', appointmentsLink);
+  });
+  stack.append(toast);
+  requestAnimationFrame(() => toast.classList.add('is-visible'));
+}
+
+async function syncAdminPendingAppointments() {
+  const requestId = ++adminPendingSyncRequestId;
+  try {
+    const response = await apiRequest('/admin/appointments?status=pending');
+    if (requestId !== adminPendingSyncRequestId) return;
+    if (!Array.isArray(response.data)) throw new Error('Dữ liệu lịch hẹn chờ duyệt không hợp lệ.');
+    const pendingAppointments = response.data;
+    const currentIds = new Set(
+      pendingAppointments
+        .filter(appointment => appointment.id !== null && appointment.id !== undefined)
+        .map(appointment => String(appointment.id))
+    );
+    if (isFirstPendingSync) {
+      latestPendingAppointments = pendingAppointments;
+      currentIds.forEach(id => knownPendingIds.add(id));
+      isFirstPendingSync = false;
+      updateAdminPendingBadge();
+      return;
+    }
+
+    const newAppointments = pendingAppointments.filter(appointment =>
+      appointment.id !== null &&
+      appointment.id !== undefined &&
+      !knownPendingIds.has(String(appointment.id))
+    );
+    latestPendingAppointments = pendingAppointments;
+    knownPendingIds.clear();
+    currentIds.forEach(id => knownPendingIds.add(id));
+    updateAdminPendingBadge();
+
+    if (newAppointments.length) {
+      newAppointments.slice(0, 2).forEach(showAdminAppointmentToast);
+      playAdminAppointmentChime();
+      if (!document.getElementById('adminAppointmentsPanel')?.hidden) loadAdminAppointments();
+    }
+  } catch (error) {
+    if (error.status === 401 || error.status === 403) {
+      window.clearInterval(adminPendingSyncTimer);
+      adminPendingSyncTimer = null;
+      return;
+    }
+    console.error('Không thể đồng bộ lịch hẹn chờ duyệt:', error.message);
+  }
+}
 
 async function loadAdminSpecialties() {
   const tbody = document.getElementById('adminSpecialtiesBody');
@@ -212,7 +484,11 @@ async function updateAdminSpecialty(event) {
 async function toggleAdminSpecialtyStatus(button) {
   const id = button.dataset.id;
   const isActive = button.dataset.active === '1';
-  if (isActive && !window.confirm('Bạn có chắc muốn tạm ngưng chuyên khoa này?')) return;
+  if (isActive && !await window.showConfirmModal({
+    title: 'Tạm ngưng chuyên khoa',
+    message: 'Chuyên khoa này sẽ không còn được sử dụng khi bệnh nhân đặt lịch. Bạn có muốn tiếp tục không?',
+    confirmText: 'Tạm ngưng'
+  })) return;
 
   button.disabled = true;
   const notice = document.getElementById('adminSpecialtiesNotice');
@@ -234,7 +510,12 @@ async function toggleAdminSpecialtyStatus(button) {
 }
 
 async function deleteAdminSpecialty(specialtyId) {
-  if (!window.confirm('Bạn có chắc chắn muốn xóa chuyên khoa này?')) return;
+  if (!await window.showConfirmModal({
+    title: 'Xóa chuyên khoa',
+    message: 'Bạn có chắc chắn muốn xóa chuyên khoa này không?',
+    confirmText: 'Xóa',
+    variant: 'danger'
+  })) return;
   const notice = document.getElementById('adminSpecialtiesNotice');
   notice.setAttribute('role', 'status');
   notice.textContent = 'Đang xóa chuyên khoa...';
@@ -454,7 +735,12 @@ async function updateAdminShift(event) {
 }
 
 async function deleteAdminShift(shiftId) {
-  if (!window.confirm('Bạn có chắc chắn muốn xóa ca trực này?')) return;
+  if (!await window.showConfirmModal({
+    title: 'Xóa ca trực',
+    message: 'Bạn có chắc chắn muốn xóa ca trực này không?',
+    confirmText: 'Xóa',
+    variant: 'danger'
+  })) return;
   const status = document.getElementById('adminSchedulesStatus');
   status.setAttribute('role', 'status');
   status.textContent = 'Đang xóa ca trực...';
@@ -894,8 +1180,8 @@ async function loadAdminAppointments() {
           </td>
           <td class="admin-appointment-actions">
             ${canReview ? `
-              <button type="button" class="btn btn-primary admin-appointment-action" data-action="approve" data-id="${escapeAdminMarkup(appointment.id)}">Duyệt</button>
-              <button type="button" class="btn btn-light-outline admin-appointment-action" data-action="reject" data-id="${escapeAdminMarkup(appointment.id)}">Từ chối</button>
+              <button type="button" class="btn btn-primary admin-appointment-action" data-action="approve" data-id="${escapeAdminMarkup(appointment.id)}" data-appointment-code="${escapeAdminMarkup(appointment.appointment_code)}" data-patient-name="${escapeAdminMarkup(appointment.patient_name)}">Duyệt</button>
+              <button type="button" class="btn btn-light-outline admin-appointment-action" data-action="reject" data-id="${escapeAdminMarkup(appointment.id)}" data-appointment-code="${escapeAdminMarkup(appointment.appointment_code)}" data-patient-name="${escapeAdminMarkup(appointment.patient_name)}" data-doctor-name="${escapeAdminMarkup(appointment.doctor_name || appointment.doctor_display)}" data-appointment-date="${escapeAdminMarkup(appointment.appointment_date)}" data-slot-time="${escapeAdminMarkup(appointment.slot_time)}">Từ chối</button>
             ` : '—'}
           </td>
         </tr>
@@ -909,30 +1195,128 @@ async function loadAdminAppointments() {
   }
 }
 
-async function reviewAdminAppointment(id, action) {
-  const payload = action === 'approve'
-    ? { status: 'confirmed' }
-    : { status: 'rejected', reason: window.prompt('Nhập lý do từ chối yêu cầu:')?.trim() || '' };
-  if (action === 'approve' && !window.confirm('Xác nhận lịch hẹn này?')) return;
-  if (action === 'reject' && !payload.reason) return;
+function updateAdminRejectFormState(submitting) {
+  adminRejectSubmitting = submitting;
+  const textarea = document.getElementById('adminRejectReason');
+  const submitButton = document.getElementById('adminAppointmentRejectSubmit');
+  const closeButton = document.getElementById('adminAppointmentRejectClose');
+  const cancelButton = document.getElementById('adminAppointmentRejectCancel');
+  if (!textarea || !submitButton || !closeButton || !cancelButton) return;
+  const reason = textarea.value.trim();
+  textarea.disabled = submitting;
+  submitButton.disabled = submitting || !reason;
+  submitButton.textContent = submitting ? 'Đang từ chối...' : 'Từ chối lịch hẹn';
+  closeButton.disabled = submitting;
+  cancelButton.disabled = submitting;
+}
 
+function updateAdminRejectReasonCounter() {
+  const textarea = document.getElementById('adminRejectReason');
+  const counter = document.getElementById('adminRejectReasonCount');
+  if (!textarea || !counter) return;
+  counter.textContent = `${textarea.value.length} / 255 ký tự`;
+  updateAdminRejectFormState(adminRejectSubmitting);
+}
+
+function openAdminAppointmentRejectDialog(id, appointment) {
+  adminRejectAppointmentId = String(id);
+  document.getElementById('adminRejectAppointmentCode').textContent = appointment.appointmentCode || '';
+  document.getElementById('adminRejectPatientName').textContent = appointment.patientName || '';
+  document.getElementById('adminRejectDoctorName').textContent = appointment.doctorName || '';
+  const appointmentTime = [
+    formatAdminToastDate(appointment.appointmentDate),
+    String(appointment.slotTime || '').slice(0, 5)
+  ].filter(Boolean).join(' · ');
+  document.getElementById('adminRejectAppointmentTime').textContent = appointmentTime;
+  const form = document.getElementById('adminAppointmentRejectForm');
+  form.reset();
+  updateAdminRejectReasonCounter();
+  const dialog = document.getElementById('adminAppointmentRejectDialog');
+  if (!dialog.open) dialog.showModal();
+  document.getElementById('adminRejectReason').focus();
+}
+
+async function submitAdminAppointmentReview(id, action, payload) {
   const buttons = [...document.querySelectorAll(`.admin-appointment-action[data-id="${CSS.escape(String(id))}"]`)];
+  const actionButton = buttons.find(button => button.dataset.action === action);
+  const originalLabel = actionButton?.textContent || '';
   buttons.forEach(button => { button.disabled = true; });
+  if (actionButton) actionButton.textContent = action === 'approve' ? 'Đang duyệt...' : 'Đang từ chối...';
   const status = document.getElementById('adminAppointmentsStatus');
-  status.textContent = action === 'approve' ? 'Đang kiểm tra và xác nhận...' : 'Đang từ chối yêu cầu...';
+  if (status) status.textContent = action === 'approve' ? 'Đang xác nhận lịch hẹn...' : 'Đang từ chối lịch hẹn...';
+  if (action === 'reject') updateAdminRejectFormState(true);
+  let succeeded = false;
   try {
     const response = await apiRequest(`/admin/appointments/${encodeURIComponent(id)}/status`, {
       method: 'PATCH',
       body: JSON.stringify(payload)
     });
-    status.textContent = response.message || 'Đã cập nhật trạng thái.';
+    if (response.success === false) throw new Error(response.message || 'Không thể cập nhật lịch hẹn.');
+    if (status) status.textContent = response.message || 'Đã cập nhật trạng thái.';
+    knownPendingIds.delete(String(id));
+    latestPendingAppointments = latestPendingAppointments.filter(appointment => String(appointment.id) !== String(id));
+    updateAdminPendingBadge();
+    syncAdminPendingAppointments();
+    showAdminStatusToast(
+      action === 'approve'
+        ? 'Đã xác nhận lịch hẹn và xếp hàng gửi email cho bệnh nhân.'
+        : 'Đã từ chối lịch hẹn và xếp hàng gửi email thông báo cho bệnh nhân.',
+      'success'
+    );
+    if (action === 'reject') {
+      updateAdminRejectFormState(false);
+      document.getElementById('adminAppointmentRejectDialog').close();
+      const statusFilter = document.getElementById('adminAppointmentStatusFilter');
+      if (statusFilter.value === 'pending') statusFilter.value = 'all';
+    }
+    succeeded = true;
   } catch (error) {
-    status.textContent = error.message || 'Không thể xử lý yêu cầu.';
-    status.setAttribute('role', 'alert');
+    if (status) {
+      status.textContent = error.message || 'Không thể xử lý yêu cầu.';
+      status.setAttribute('role', 'alert');
+    }
+    showAdminStatusToast(
+      error.message || (action === 'approve'
+        ? 'Không thể xác nhận lịch hẹn, vui lòng thử lại.'
+        : 'Không thể từ chối lịch hẹn, vui lòng thử lại.'),
+      'error'
+    );
+    if (action === 'reject') updateAdminRejectFormState(false);
   } finally {
+    if (!succeeded) {
+      buttons.forEach(button => { button.disabled = false; });
+      if (actionButton) actionButton.textContent = originalLabel;
+    }
     await loadAdminAppointments();
     await loadAdminDashboard();
   }
+}
+
+async function reviewAdminAppointment(id, action, appointment = {}) {
+  if (action === 'reject') {
+    openAdminAppointmentRejectDialog(id, appointment);
+    return;
+  }
+  const confirmed = await window.showConfirmModal({
+    title: 'Xác nhận lịch hẹn khám',
+    message: 'Bạn có chắc chắn muốn xác nhận lịch hẹn này không?',
+    appointmentCode: appointment.appointmentCode,
+    patientName: appointment.patientName,
+    confirmText: 'Xác nhận lịch hẹn',
+    variant: 'primary'
+  });
+  if (!confirmed) return;
+  await submitAdminAppointmentReview(id, 'approve', { status: 'confirmed' });
+}
+
+async function submitAdminAppointmentRejection(event) {
+  event.preventDefault();
+  const reason = document.getElementById('adminRejectReason').value.trim();
+  if (!adminRejectAppointmentId || !reason || adminRejectSubmitting) return;
+  await submitAdminAppointmentReview(adminRejectAppointmentId, 'reject', {
+    status: 'rejected',
+    reason
+  });
 }
 
 async function loadAdminDoctors() {
@@ -1011,7 +1395,11 @@ async function loadAdminDoctorSpecialties() {
 async function toggleAdminDoctorStatus(button) {
   const id = button.dataset.id;
   const isActive = button.dataset.active === '1';
-  if (isActive && !window.confirm('Bạn có chắc muốn tạm ngưng bác sĩ này?')) return;
+  if (isActive && !await window.showConfirmModal({
+    title: 'Tạm ngưng bác sĩ',
+    message: 'Bác sĩ này sẽ không còn được chọn khi bệnh nhân đặt lịch. Bạn có muốn tiếp tục không?',
+    confirmText: 'Tạm ngưng'
+  })) return;
 
   button.disabled = true;
   const notice = document.getElementById('adminDoctorsNotice');
@@ -1114,6 +1502,7 @@ function switchAdminTab(tab, el) {
 
 function initAdminDashboard() {
   loadAdminDashboard();
+  initializeAdminNotifications();
   const today = new Date();
   const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
@@ -1131,7 +1520,30 @@ function initAdminDashboard() {
   });
   document.getElementById('adminAppointmentsManagerBody')?.addEventListener('click', event => {
     const button = event.target.closest('.admin-appointment-action');
-    if (button) reviewAdminAppointment(button.dataset.id, button.dataset.action);
+    if (button) reviewAdminAppointment(button.dataset.id, button.dataset.action, {
+      appointmentCode: button.dataset.appointmentCode,
+      patientName: button.dataset.patientName,
+      doctorName: button.dataset.doctorName,
+      appointmentDate: button.dataset.appointmentDate,
+      slotTime: button.dataset.slotTime
+    });
+  });
+  const rejectDialog = document.getElementById('adminAppointmentRejectDialog');
+  document.getElementById('adminRejectReason')?.addEventListener('input', updateAdminRejectReasonCounter);
+  document.getElementById('adminAppointmentRejectForm')?.addEventListener('submit', submitAdminAppointmentRejection);
+  document.getElementById('adminAppointmentRejectClose')?.addEventListener('click', () => {
+    if (!adminRejectSubmitting) rejectDialog.close();
+  });
+  document.getElementById('adminAppointmentRejectCancel')?.addEventListener('click', () => {
+    if (!adminRejectSubmitting) rejectDialog.close();
+  });
+  rejectDialog?.addEventListener('cancel', event => {
+    if (adminRejectSubmitting) event.preventDefault();
+  });
+  rejectDialog?.addEventListener('close', () => {
+    adminRejectAppointmentId = null;
+    document.getElementById('adminAppointmentRejectForm').reset();
+    updateAdminRejectReasonCounter();
   });
 
   document.getElementById('adminSpecialtyAddButton')?.addEventListener('click', () => {
@@ -1224,6 +1636,8 @@ function initAdminDashboard() {
   window.setInterval(() => {
     if (!document.getElementById('adminAppointmentsPanel')?.hidden) loadAdminAppointments();
   }, 30 * 1000);
+  syncAdminPendingAppointments();
+  adminPendingSyncTimer = window.setInterval(syncAdminPendingAppointments, 10000);
 }
 
 document.addEventListener('DOMContentLoaded', initAdminDashboard);

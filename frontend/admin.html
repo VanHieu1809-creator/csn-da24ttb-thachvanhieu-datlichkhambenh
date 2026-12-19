@@ -10,7 +10,7 @@
 </head>
 <body>
 
-  <header class="site-header">
+  <header class="site-header admin-site-header">
     <div class="container header-inner" style="max-width:100%; padding:0 28px;">
       <a href="index.html" class="brand-logo">
         <div class="brand-icon"><img class="brand-mark" src="images/logo-icon.png" alt="" width="44" height="54"></div>
@@ -20,6 +20,24 @@
         </div>
       </a>
       <div class="header-actions">
+        <div class="admin-notif">
+          <button type="button" id="adminNotifBtn" aria-label="Thông báo lịch hẹn" aria-controls="adminNotifPanel" aria-expanded="false">
+            <i class="fa-regular fa-bell" aria-hidden="true"></i>
+            <span id="adminNotifDot" hidden></span>
+          </button>
+          <section id="adminNotifPanel" aria-label="Lịch chờ duyệt" hidden>
+            <div class="admin-notif-panel-header">
+              <h2>Lịch chờ duyệt <span id="adminNotifCount">0</span></h2>
+              <button type="button" id="adminSoundToggle" aria-pressed="true">Âm thanh: Bật</button>
+            </div>
+            <div id="adminNotifList" aria-live="polite">
+              <p class="admin-notif-empty">Hiện chưa có lịch hẹn chờ duyệt.</p>
+            </div>
+            <div class="admin-notif-panel-footer">
+              <button type="button" id="adminNotifViewAll">Xem tất cả lịch hẹn →</button>
+            </div>
+          </section>
+        </div>
         <span style="font-size:14px; font-weight:700; color:var(--primary-dark);">
           <i class="fa-regular fa-circle-user" style="color:var(--primary);"></i> Admin
         </span>
@@ -31,7 +49,7 @@
     <aside class="admin-sidebar">
       <ul class="sidebar-menu">
         <li><a class="active" onclick="switchAdminTab('dashboard', this)"><i class="fa-solid fa-chart-pie"></i> Tổng quan</a></li>
-        <li><a onclick="switchAdminTab('appointments', this)"><i class="fa-regular fa-calendar-check"></i> Quản lý lịch hẹn</a></li>
+        <li><a onclick="switchAdminTab('appointments', this)"><i class="fa-regular fa-calendar-check"></i> Quản lý lịch hẹn <span id="navPendingBadge" hidden></span></a></li>
         <li><a onclick="switchAdminTab('specialties', this)"><i class="fa-solid fa-stethoscope"></i> Quản lý chuyên khoa</a></li>
         <li><a onclick="switchAdminTab('doctors', this)"><i class="fa-solid fa-user-doctor"></i> Quản lý bác sĩ</a></li>
         <li><a onclick="switchAdminTab('schedules', this)"><i class="fa-regular fa-clock"></i> Quản lý lịch trực</a></li>
@@ -359,6 +377,31 @@
     </main>
   </div>
 
+  <dialog id="adminAppointmentRejectDialog" class="clinic-action-dialog" aria-labelledby="adminAppointmentRejectTitle">
+    <form id="adminAppointmentRejectForm" class="clinic-action-form">
+      <div class="clinic-action-heading">
+        <h2 id="adminAppointmentRejectTitle">Từ chối lịch hẹn</h2>
+        <button type="button" class="clinic-action-close" id="adminAppointmentRejectClose" aria-label="Đóng hộp thoại">×</button>
+      </div>
+      <p class="clinic-action-intro">Vui lòng kiểm tra thông tin và nhập lý do từ chối lịch hẹn.</p>
+      <div class="clinic-action-summary">
+        <div><span>Mã lịch hẹn</span><strong id="adminRejectAppointmentCode"></strong></div>
+        <div><span>Bệnh nhân</span><strong id="adminRejectPatientName"></strong></div>
+        <div><span>Bác sĩ phụ trách</span><strong id="adminRejectDoctorName"></strong></div>
+        <div><span>Ngày và giờ khám</span><strong id="adminRejectAppointmentTime"></strong></div>
+      </div>
+      <label class="clinic-action-field" for="adminRejectReason">
+        <span class="clinic-action-label-text">Lý do từ chối <span aria-hidden="true">*</span></span>
+        <textarea id="adminRejectReason" maxlength="255" rows="4" placeholder="Nhập lý do từ chối lịch hẹn..." required></textarea>
+        <span id="adminRejectReasonCount" class="clinic-action-counter">0 / 255 ký tự</span>
+      </label>
+      <div class="clinic-action-buttons">
+        <button type="button" class="clinic-action-button clinic-action-secondary" id="adminAppointmentRejectCancel">Hủy</button>
+        <button type="submit" class="clinic-action-button clinic-action-danger" id="adminAppointmentRejectSubmit" disabled>Từ chối lịch hẹn</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="adminSpecialtyEditDialog" class="admin-shift-edit-dialog" aria-labelledby="adminSpecialtyEditTitle">
     <form id="adminSpecialtyEditForm" class="admin-shift-edit-form">
       <div class="admin-shift-edit-heading">
@@ -426,6 +469,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/confirm-modal.js"></script>
   <script src="js/admin.js"></script>
+  <div id="adminToastStack" aria-live="polite" aria-atomic="false"></div>
 </body>
 </html>
