@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const os = require('os');
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 const apiRoutes = require('./routes/api');
 const { checkDatabaseConnection, pool } = require('./config/db');
@@ -10,8 +10,21 @@ const { expirePendingHoldsFromPool } = require('./services/appointmentHoldServic
 const { processPendingEmails } = require('./services/appointmentEmailOutbox');
 
 const app = express();
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = Number(process.env.PORT) || 80;
 let processingEmailOutbox = false;
+
+const c = {
+    reset: '\x1b[0m',
+    bold: '\x1b[1m',
+    dim: '\x1b[2m',
+    green: '\x1b[32m',
+    red: '\x1b[31m',
+    cyan: '\x1b[36m',
+};
+
+function formatUrl(host, port) {
+    return port === 80 ? `http://${host}` : `http://${host}:${port}`;
+}
 
 function getLanUrls(port) {
     const interfaces = os.networkInterfaces();
@@ -19,7 +32,7 @@ function getLanUrls(port) {
     for (const iface of Object.values(interfaces)) {
         for (const config of iface || []) {
             if (config.family === 'IPv4' && !config.internal) {
-                urls.push(`http://${config.address}:${port}`);
+                urls.push(formatUrl(config.address, port));
             }
         }
     }
@@ -54,7 +67,7 @@ async function dispatchPendingEmails() {
     }
 }
 
-const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:3000,http://127.0.0.1:3000')
+const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost,http://127.0.0.1')
     .split(',')
     .map(origin => origin.trim())
     .filter(Boolean);
@@ -88,25 +101,30 @@ app.use((err, req, res, next) => {
     res.status(500).json({ success: false, message: 'Đã xảy ra lỗi không xác định trên máy chủ.' });
 });
 
-app.listen(PORT, '0.0.0.0', async () => {
-    console.log('============================================================');
-    console.log(`🏥 PHÒNG KHÁM ĐA KHOA HIẾU TÂM`);
-    console.log(`💻 Mở trên máy tính: http://localhost:${PORT}`);
-    const lanUrls = getLanUrls(PORT);
-    if (lanUrls.length > 0) {
-        lanUrls.forEach(url => console.log(`📱 Mở trên điện thoại (cùng Wi-Fi): ${url}`));
-    }
+const server = app.listen(PORT, '0.0.0.0', async () => {
     const dbCheck = await checkDatabaseConnection();
+    const localUrl = formatUrl('localhost', PORT);
+    const lanUrls = getLanUrls(PORT);
+
+    console.log(`\n  ${c.green}●${c.reset} ${c.bold}PHÒNG KHÁM ĐA KHOA HIẾU TÂM${c.reset}\n`);
+    console.log(`    ${c.green}➜${c.reset}  ${'Máy tính'.padEnd(13)} ${c.cyan}${localUrl}${c.reset}`);
+
+    lanUrls.forEach((url, index) => {
+        const label = index === 0 ? 'Điện thoại' : '';
+        console.log(`    ${c.green}➜${c.reset}  ${label.padEnd(13)} ${c.cyan}${url}${c.reset}`);
+    });
+
     if (dbCheck.connected) {
-        console.log('✅ Kết nối CSDL MySQL: THÀNH CÔNG');
+        console.log(`\n  ${c.green}✓${c.reset} ${c.dim}MySQL đã kết nối · Email worker đang chạy${c.reset}\n`);
         try {
             await expirePendingHoldsFromPool(pool);
         } catch (error) {
             console.error('Không thể dọn yêu cầu đặt lịch hết hạn:', error.message);
         }
     } else {
-        console.log('❌ Kết nối CSDL MySQL: THẤT BẠI (' + dbCheck.error + ')');
+        console.log(`\n  ${c.red}✗${c.reset} MySQL kết nối thất bại: ${dbCheck.error}\n`);
     }
+
     const expiryTimer = setInterval(async () => {
         try {
             await expirePendingHoldsFromPool(pool);
@@ -115,8 +133,19 @@ app.listen(PORT, '0.0.0.0', async () => {
         }
     }, 60 * 1000);
     expiryTimer.unref();
+
     void dispatchPendingEmails();
     const emailTimer = setInterval(dispatchPendingEmails, 10 * 1000);
     emailTimer.unref();
-    console.log('============================================================');
+});
+
+server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+        console.error(`\n  ${c.red}✗${c.reset} Cổng ${PORT} đang bị chiếm (tắt Apache trong XAMPP/Laragon hoặc tắt phiên Node cũ).\n`);
+    } else if (err.code === 'EACCES') {
+        console.error(`\n  ${c.red}✗${c.reset} Không đủ quyền mở cổng ${PORT} (mở VS Code hoặc PowerShell bằng Run as Administrator).\n`);
+    } else {
+        console.error(`\n  ${c.red}✗${c.reset} Lỗi khởi động server:`, err.message);
+    }
+    process.exit(1);
 });
