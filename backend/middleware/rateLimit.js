@@ -1,6 +1,6 @@
-const buckets = new Map();
-
 function createRateLimiter({ windowMs = 15 * 60 * 1000, max = 30, keyGenerator } = {}) {
+    const buckets = new Map();
+
     // Dọn dẹp định kỳ để tránh rò rỉ bộ nhớ trong thời gian chạy dài.
     const cleanup = setInterval(() => {
         const now = Date.now();
