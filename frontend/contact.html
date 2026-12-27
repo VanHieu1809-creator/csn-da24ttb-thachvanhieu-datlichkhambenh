@@ -37,8 +37,8 @@
       </div>
       <section class="lookup-card support-contact-card" id="support-form" aria-labelledby="supportFormTitle">
         <h2 id="supportFormTitle">Gửi yêu cầu hỗ trợ</h2>
-        <p>Điền thông tin bên dưới để mở email gửi yêu cầu đến <a href="mailto:lienhe@hieutam.vn">lienhe@hieutam.vn</a>.</p>
-        <form action="mailto:lienhe@hieutam.vn" method="post" enctype="text/plain">
+        <p>Điền thông tin bên dưới để gửi yêu cầu hỗ trợ trực tiếp đến hệ thống.</p>
+        <form id="supportForm">
           <div class="form-group">
             <label for="supportName">Họ và tên</label>
             <input class="form-control" id="supportName" name="Họ và tên" type="text" autocomplete="name" required>
@@ -48,10 +48,19 @@
             <input class="form-control" id="supportEmail" name="Email" type="email" autocomplete="email" required>
           </div>
           <div class="form-group">
-            <label for="supportMessage">Nội dung cần hỗ trợ</label>
-            <textarea class="form-control" id="supportMessage" name="Nội dung" rows="5" required></textarea>
+            <label for="supportPhone">Số điện thoại</label>
+            <input class="form-control" id="supportPhone" name="phone" type="tel" autocomplete="tel" required>
           </div>
-          <button class="btn btn-primary" type="submit">Gửi yêu cầu qua email</button>
+          <div class="form-group">
+            <label for="supportSubject">Tiêu đề</label>
+            <input class="form-control" id="supportSubject" name="subject" type="text">
+          </div>
+          <div class="form-group">
+            <label for="supportMessage">Nội dung cần hỗ trợ</label>
+            <textarea class="form-control" id="supportMessage" name="message" rows="5" required></textarea>
+          </div>
+          <p id="supportStatus" class="booking-inline-status" role="status"></p>
+          <button id="supportSubmit" class="btn btn-primary" type="submit">Gửi yêu cầu</button>
         </form>
       </section>
     </div>
@@ -103,5 +112,41 @@
       </div>
     </div>
   </footer>
+  <script src="js/api.js"></script>
+  <script>
+    document.getElementById('supportForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const submit = document.getElementById('supportSubmit');
+      const status = document.getElementById('supportStatus');
+      if (submit.disabled) return;
+      const payload = {
+        full_name: document.getElementById('supportName').value.trim(),
+        phone: document.getElementById('supportPhone').value.trim(),
+        email: document.getElementById('supportEmail').value.trim(),
+        subject: document.getElementById('supportSubject').value.trim(),
+        message: document.getElementById('supportMessage').value.trim()
+      };
+      submit.disabled = true;
+      status.setAttribute('role', 'status');
+      status.textContent = 'Đang gửi yêu cầu...';
+      try {
+        const response = await apiRequest('/public/contact', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        status.setAttribute('role', 'status');
+        status.textContent = response.message || 'Gửi yêu cầu thành công.';
+        form.reset();
+      } catch (error) {
+        status.setAttribute('role', 'alert');
+        status.textContent = error.status === 429
+          ? 'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.'
+          : error.message || 'Không thể gửi yêu cầu lúc này.';
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  </script>
 </body>
 </html>

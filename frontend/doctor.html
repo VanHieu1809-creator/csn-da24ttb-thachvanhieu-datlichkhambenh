@@ -21,13 +21,45 @@
       </a>
       <div class="header-actions">
         <a href="index.html" class="btn btn-light-outline">Trang chủ</a>
+        <button type="button" id="doctorChangePasswordButton" class="btn btn-light-outline">Đổi mật khẩu</button>
         <a href="index.html" class="btn btn-light-outline" onclick="logoutUser();">Đăng xuất</a>
       </div>
     </div>
   </header>
 
   <div class="container section-padding">
-    <h1 style="font-size:24px; font-weight:800; color:var(--primary-dark); margin-bottom:18px;">Danh sách bệnh nhân hẹn khám</h1>
+    <h1 style="font-size:24px; font-weight:800; color:var(--primary-dark); margin-bottom:18px;">Cổng bác sĩ</h1>
+    <div class="stat-cards-grid" id="doctorDashboardCards">
+      <div class="stat-card admin-kpi-card"><div class="admin-kpi-label">Tổng lịch hẹn</div><div class="admin-kpi-value" id="doctorTotalAppointments">—</div></div>
+      <div class="stat-card admin-kpi-card"><div class="admin-kpi-label">Hôm nay</div><div class="admin-kpi-value" id="doctorTodayAppointments">—</div></div>
+      <div class="stat-card admin-kpi-card"><div class="admin-kpi-label">Chờ duyệt</div><div class="admin-kpi-value" id="doctorPendingAppointments">—</div></div>
+      <div class="stat-card admin-kpi-card"><div class="admin-kpi-label">Đã xác nhận</div><div class="admin-kpi-value" id="doctorConfirmedAppointments">—</div></div>
+    </div>
+    <div class="stat-card" style="margin-bottom:18px;">
+      <h2 style="font-size:15.5px; margin-bottom:10px;">Ca trực sắp tới</h2>
+      <p id="doctorUpcomingShifts" class="booking-inline-status">Đang tải ca trực...</p>
+    </div>
+    <div class="stat-card">
+      <div class="admin-appointments-heading">
+        <div><h2>Danh sách bệnh nhân hẹn khám</h2></div>
+        <button type="button" id="doctorResetFilters" class="btn btn-light-outline">Đặt lại bộ lọc</button>
+      </div>
+      <div class="admin-appointment-filters">
+        <label>Ngày khám<input id="doctorFilterDate" class="form-control" type="date"></label>
+        <label>Trạng thái
+          <select id="doctorFilterStatus" class="filter-select">
+            <option value="all">Tất cả</option>
+            <option value="pending">Chờ duyệt</option>
+            <option value="confirmed">Đã xác nhận</option>
+            <option value="completed">Đã hoàn tất</option>
+            <option value="cancelled">Đã hủy</option>
+            <option value="rejected">Bị từ chối</option>
+            <option value="expired">Hết hạn</option>
+          </select>
+        </label>
+        <label>Tìm kiếm<input id="doctorFilterSearch" class="form-control" type="search" placeholder="Mã, tên hoặc số điện thoại"></label>
+      </div>
+      <p id="doctorListStatus" class="booking-inline-status" role="status"></p>
     <div class="stat-card">
       <div class="doctor-table-scroll">
         <table class="data-table">
@@ -39,15 +71,32 @@
               <th>Thời gian khám</th>
               <th>Ghi chú / Triệu chứng</th>
               <th>Trạng thái</th>
+              <th>Thao tác</th>
             </tr>
           </thead>
           <tbody id="doctorScheduleBody"></tbody>
         </table>
       </div>
     </div>
+    </div>
   </div>
 
+  <dialog id="doctorPasswordDialog" class="clinic-action-dialog" aria-labelledby="doctorPasswordTitle">
+    <form id="doctorPasswordForm" class="clinic-action-form">
+      <div class="clinic-action-heading"><h2 id="doctorPasswordTitle">Đổi mật khẩu</h2></div>
+      <label class="clinic-action-field">Mật khẩu hiện tại<input id="doctorPasswordCurrent" class="form-control" type="password" required></label>
+      <label class="clinic-action-field">Mật khẩu mới<input id="doctorPasswordNew" class="form-control" type="password" minlength="6" required></label>
+      <label class="clinic-action-field">Xác nhận mật khẩu mới<input id="doctorPasswordConfirm" class="form-control" type="password" minlength="6" required></label>
+      <p id="doctorPasswordMessage" class="booking-inline-status" role="status"></p>
+      <div class="clinic-action-buttons">
+        <button type="button" class="clinic-action-button clinic-action-secondary" id="doctorPasswordCancel">Hủy</button>
+        <button type="submit" class="clinic-action-button clinic-action-primary" id="doctorPasswordSubmit">Đổi mật khẩu</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="js/api.js"></script>
+  <script src="js/confirm-modal.js"></script>
   <script src="js/doctor.js"></script>
 </body>
 </html>

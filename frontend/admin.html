@@ -41,6 +41,7 @@
         <span style="font-size:14px; font-weight:700; color:var(--primary-dark);">
           <i class="fa-regular fa-circle-user" style="color:var(--primary);"></i> Admin
         </span>
+        <button type="button" class="btn btn-light-outline" id="adminChangePasswordButton">Đổi mật khẩu</button>
       </div>
     </div>
   </header>
@@ -53,6 +54,7 @@
         <li><a onclick="switchAdminTab('specialties', this)"><i class="fa-solid fa-stethoscope"></i> Quản lý chuyên khoa</a></li>
         <li><a onclick="switchAdminTab('doctors', this)"><i class="fa-solid fa-user-doctor"></i> Quản lý bác sĩ</a></li>
         <li><a onclick="switchAdminTab('schedules', this)"><i class="fa-regular fa-clock"></i> Quản lý lịch trực</a></li>
+        <li><a onclick="switchAdminTab('accounts', this)"><i class="fa-solid fa-users"></i> Danh sách tài khoản</a></li>
       </ul>
 
       <div style="border-top:1px solid var(--border-color); padding-top:12px;">
@@ -224,6 +226,15 @@
               <label>Số phòng
                 <input class="form-control" name="room_number" type="text" required>
               </label>
+              <label>Học hàm / học vị
+                <input class="form-control" name="degree" type="text" placeholder="BS.CKI">
+              </label>
+              <label>Số năm kinh nghiệm
+                <input class="form-control" name="experience_years" type="number" min="0" max="80" value="5">
+              </label>
+              <label style="grid-column:1/-1;">Tiểu sử
+                <textarea class="form-control" name="bio" rows="3"></textarea>
+              </label>
             </div>
             <p id="adminDoctorFormError" class="admin-doctor-form-error" role="alert" hidden></p>
             <div class="admin-doctor-form-actions">
@@ -247,6 +258,42 @@
                 </tr>
               </thead>
               <tbody id="adminDoctorsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="adminAccountsPanel" class="admin-doctors-panel" hidden>
+        <div class="stat-card">
+          <div class="admin-appointments-heading">
+            <div>
+              <h2>Danh sách tài khoản</h2>
+              <p>Chỉ hiển thị thông tin tài khoản cần thiết; mật khẩu không được hiển thị.</p>
+            </div>
+          </div>
+          <div class="admin-appointment-filters">
+            <label for="adminAccountRoleFilter">Vai trò</label>
+            <select id="adminAccountRoleFilter" class="filter-select">
+              <option value="all">Tất cả</option>
+              <option value="admin">Quản trị viên</option>
+              <option value="doctor">Bác sĩ</option>
+            </select>
+            <input id="adminAccountSearch" class="form-control" type="search" placeholder="Tìm email hoặc họ tên">
+          </div>
+          <p id="adminAccountsStatus" class="booking-inline-status" role="status"></p>
+          <div class="admin-appointments-table-wrap">
+            <table class="data-table admin-appointments-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Họ tên</th>
+                  <th>Email</th>
+                  <th>Vai trò</th>
+                  <th>Trạng thái</th>
+                  <th>Ngày tạo</th>
+                </tr>
+              </thead>
+              <tbody id="adminAccountsBody"></tbody>
             </table>
           </div>
         </div>
@@ -463,6 +510,42 @@
       <div class="admin-doctor-form-actions">
         <button type="button" class="btn btn-light-outline" id="adminShiftEditCancel">Hủy</button>
         <button type="submit" class="btn btn-primary" id="adminShiftEditSubmit">Lưu thay đổi</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="adminDoctorEditDialog" class="admin-shift-edit-dialog" aria-labelledby="adminDoctorEditTitle">
+    <form id="adminDoctorEditForm" class="admin-shift-edit-form">
+      <div class="admin-shift-edit-heading"><h2 id="adminDoctorEditTitle">Chỉnh sửa hồ sơ bác sĩ</h2></div>
+      <div class="admin-shift-edit-fields">
+        <label>Họ và tên<input id="adminDoctorEditName" class="form-control" name="full_name" type="text" required></label>
+        <label>Email<input id="adminDoctorEditEmail" class="form-control" name="email" type="email" required></label>
+        <label>Chuyên khoa<select id="adminDoctorEditSpecialty" class="form-control" name="specialty_id" required></select></label>
+        <label>Học hàm / học vị<input id="adminDoctorEditDegree" class="form-control" name="degree" type="text"></label>
+        <label>Số điện thoại<input id="adminDoctorEditPhone" class="form-control" name="phone" type="tel" required></label>
+        <label>Số phòng<input id="adminDoctorEditRoom" class="form-control" name="room_number" type="text" required></label>
+        <label>Số năm kinh nghiệm<input id="adminDoctorEditExperience" class="form-control" name="experience_years" type="number" min="0" max="80" required></label>
+        <label>Tiểu sử<textarea id="adminDoctorEditBio" class="form-control" name="bio" rows="3"></textarea></label>
+        <label>Mật khẩu mới (để trống để giữ nguyên)<input id="adminDoctorEditPassword" class="form-control" name="password" type="password" autocomplete="new-password"></label>
+      </div>
+      <p id="adminDoctorEditError" class="admin-doctor-form-error" role="alert" hidden></p>
+      <div class="admin-doctor-form-actions">
+        <button type="button" class="btn btn-light-outline" id="adminDoctorEditCancel">Hủy</button>
+        <button type="submit" class="btn btn-primary" id="adminDoctorEditSubmit">Lưu thay đổi</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="adminPasswordDialog" class="clinic-action-dialog" aria-labelledby="adminPasswordTitle">
+    <form id="adminPasswordForm" class="clinic-action-form">
+      <div class="clinic-action-heading"><h2 id="adminPasswordTitle">Đổi mật khẩu</h2></div>
+      <label class="clinic-action-field">Mật khẩu hiện tại<input id="adminPasswordCurrent" class="form-control" type="password" required></label>
+      <label class="clinic-action-field">Mật khẩu mới<input id="adminPasswordNew" class="form-control" type="password" minlength="6" required></label>
+      <label class="clinic-action-field">Xác nhận mật khẩu mới<input id="adminPasswordConfirm" class="form-control" type="password" minlength="6" required></label>
+      <p id="adminPasswordMessage" class="booking-inline-status" role="status"></p>
+      <div class="clinic-action-buttons">
+        <button type="button" class="clinic-action-button clinic-action-secondary" id="adminPasswordCancel">Hủy</button>
+        <button type="submit" class="clinic-action-button clinic-action-primary" id="adminPasswordSubmit">Đổi mật khẩu</button>
       </div>
     </form>
   </dialog>
