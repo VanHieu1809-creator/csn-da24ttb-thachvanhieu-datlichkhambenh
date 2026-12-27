@@ -190,11 +190,11 @@ CREATE TABLE contact_messages (
 ) ENGINE=InnoDB;
 
 -- =====================================================================
--- DỮ LIỆU MẪU (Mật khẩu mặc định tài khoản Admin & Bác sĩ: 123456)
+-- DỮ LIỆU MẪU (Admin: 18092006 | Bác sĩ: 123456)
 -- =====================================================================
 
 INSERT INTO users (id, email, password_hash, full_name, role, is_active) VALUES
-(1, 'admin@hieutam.vn', '$2a$10$p4FLztT8rsgdDLQI7G03UOSnXCZuFqag1GzWVFOt6dOvX2m2Qy85W', 'Quản Trị Viên Hiếu Tâm', 'admin', 1),
+(1, 'admin@hieutam.vn', '$2a$10$JWz/bMHiT1eThD1Wyc0QourkvQRLLJnrY7R56pPNtonZLjqyUvXE6', 'Quản Trị Viên Hiếu Tâm', 'admin', 1),
 (2, 'bs.minhtriet@hieutam.vn', '$2a$10$p4FLztT8rsgdDLQI7G03UOSnXCZuFqag1GzWVFOt6dOvX2m2Qy85W', 'Nguyễn Minh Triết', 'doctor', 1),
 (3, 'bs.thanhha@hieutam.vn', '$2a$10$p4FLztT8rsgdDLQI7G03UOSnXCZuFqag1GzWVFOt6dOvX2m2Qy85W', 'Lê Thanh Hà', 'doctor', 1),
 (4, 'bs.hoangnam@hieutam.vn', '$2a$10$p4FLztT8rsgdDLQI7G03UOSnXCZuFqag1GzWVFOt6dOvX2m2Qy85W', 'Trần Hoàng Nam', 'doctor', 1),
@@ -385,3 +385,8 @@ SELECT status, COUNT(*) AS so_luong FROM appointments GROUP BY status;
 SELECT appointment_date, COUNT(*) AS so_lich FROM appointments GROUP BY appointment_date ORDER BY appointment_date;
 
 SELECT VERSION();
+
+UPDATE appointment_email_outbox
+SET next_attempt_at = NOW()
+WHERE status = 'retry';
+

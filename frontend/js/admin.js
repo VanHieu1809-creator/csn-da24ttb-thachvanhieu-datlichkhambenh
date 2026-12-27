@@ -62,6 +62,7 @@ let adminRejectSubmitting = false;
 const adminSoundStorageKey = 'adminSoundEnabled';
 const adminShiftsById = new Map();
 const adminSpecialtiesById = new Map();
+const adminDoctorsById = new Map();
 const adminDashboardNumberFormatter = new Intl.NumberFormat('vi-VN');
 const adminSpecialtyChartColors = ['#0B4639', '#148868', '#2EB894', '#6AD6B8', '#BCEBE0', '#DDEFEA'];
 const adminFeaturedSpecialties = [
@@ -1182,6 +1183,9 @@ async function loadAdminAppointments() {
             ${canReview ? `
               <button type="button" class="btn btn-primary admin-appointment-action" data-action="approve" data-id="${escapeAdminMarkup(appointment.id)}" data-appointment-code="${escapeAdminMarkup(appointment.appointment_code)}" data-patient-name="${escapeAdminMarkup(appointment.patient_name)}">Duyệt</button>
               <button type="button" class="btn btn-light-outline admin-appointment-action" data-action="reject" data-id="${escapeAdminMarkup(appointment.id)}" data-appointment-code="${escapeAdminMarkup(appointment.appointment_code)}" data-patient-name="${escapeAdminMarkup(appointment.patient_name)}" data-doctor-name="${escapeAdminMarkup(appointment.doctor_name || appointment.doctor_display)}" data-appointment-date="${escapeAdminMarkup(appointment.appointment_date)}" data-slot-time="${escapeAdminMarkup(appointment.slot_time)}">Từ chối</button>
+            ` : appointment.status === 'confirmed' ? `
+              <button type="button" class="btn btn-primary admin-appointment-action" data-action="complete" data-id="${escapeAdminMarkup(appointment.id)}" data-appointment-code="${escapeAdminMarkup(appointment.appointment_code)}" data-patient-name="${escapeAdminMarkup(appointment.patient_name)}">Hoàn tất</button>
+              <button type="button" class="btn btn-light-outline admin-appointment-action" data-action="cancel" data-id="${escapeAdminMarkup(appointment.id)}" data-appointment-code="${escapeAdminMarkup(appointment.appointment_code)}" data-patient-name="${escapeAdminMarkup(appointment.patient_name)}">Hủy lịch</button>
             ` : '—'}
           </td>
         </tr>
@@ -1241,9 +1245,15 @@ async function submitAdminAppointmentReview(id, action, payload) {
   const actionButton = buttons.find(button => button.dataset.action === action);
   const originalLabel = actionButton?.textContent || '';
   buttons.forEach(button => { button.disabled = true; });
-  if (actionButton) actionButton.textContent = action === 'approve' ? 'Đang duyệt...' : 'Đang từ chối...';
+  if (actionButton) {
+    actionButton.textContent = action === 'approve' ? 'Đang duyệt...' :
+      action === 'reject' ? 'Đang từ chối...' :
+      action === 'complete' ? 'Đang hoàn tất...' : 'Đang hủy...';
+  }
   const status = document.getElementById('adminAppointmentsStatus');
-  if (status) status.textContent = action === 'approve' ? 'Đang xác nhận lịch hẹn...' : 'Đang từ chối lịch hẹn...';
+  if (status) status.textContent = action === 'approve' ? 'Đang xác nhận lịch hẹn...' :
+    action === 'reject' ? 'Đang từ chối lịch hẹn...' :
+    action === 'complete' ? 'Đang hoàn tất lịch hẹn...' : 'Đang hủy lịch hẹn...';
   if (action === 'reject') updateAdminRejectFormState(true);
   let succeeded = false;
   try {
@@ -1260,7 +1270,11 @@ async function submitAdminAppointmentReview(id, action, payload) {
     showAdminStatusToast(
       action === 'approve'
         ? 'Đã xác nhận lịch hẹn và xếp hàng gửi email cho bệnh nhân.'
-        : 'Đã từ chối lịch hẹn và xếp hàng gửi email thông báo cho bệnh nhân.',
+        : action === 'reject'
+          ? 'Đã từ chối lịch hẹn và xếp hàng gửi email thông báo cho bệnh nhân.'
+          : action === 'complete'
+            ? 'Đã đánh dấu lịch hẹn hoàn tất.'
+            : 'Đã hủy lịch hẹn đã xác nhận.',
       'success'
     );
     if (action === 'reject') {
@@ -1278,7 +1292,11 @@ async function submitAdminAppointmentReview(id, action, payload) {
     showAdminStatusToast(
       error.message || (action === 'approve'
         ? 'Không thể xác nhận lịch hẹn, vui lòng thử lại.'
-        : 'Không thể từ chối lịch hẹn, vui lòng thử lại.'),
+        : action === 'reject'
+          ? 'Không thể từ chối lịch hẹn, vui lòng thử lại.'
+          : action === 'complete'
+            ? 'Không thể hoàn tất lịch hẹn.'
+            : 'Không thể hủy lịch hẹn.'),
       'error'
     );
     if (action === 'reject') updateAdminRejectFormState(false);
@@ -1293,6 +1311,26 @@ async function submitAdminAppointmentReview(id, action, payload) {
 }
 
 async function reviewAdminAppointment(id, action, appointment = {}) {
+  if (action === 'complete' || action === 'cancel') {
+    const title = action === 'complete' ? 'Hoàn tất lịch hẹn' : 'Hủy lịch hẹn';
+    const message = action === 'complete'
+      ? 'Xác nhận lịch hẹn đã hoàn tất?'
+      : 'Xác nhận hủy lịch hẹn đã được xác nhận?';
+    const confirmed = await window.showConfirmModal({
+      title,
+      message,
+      appointmentCode: appointment.appointmentCode,
+      patientName: appointment.patientName,
+      confirmText: action === 'complete' ? 'Hoàn tất' : 'Hủy lịch',
+      variant: action === 'cancel' ? 'danger' : 'primary'
+    });
+    if (!confirmed) return;
+    await submitAdminAppointmentReview(id, action, {
+      status: action === 'complete' ? 'completed' : 'cancelled',
+      reason: action === 'cancel' ? 'Quản trị viên hủy lịch hẹn đã xác nhận.' : undefined
+    });
+    return;
+  }
   if (action === 'reject') {
     openAdminAppointmentRejectDialog(id, appointment);
     return;
@@ -1331,6 +1369,8 @@ async function loadAdminDoctors() {
     const response = await apiRequest('/admin/doctors');
     if (!Array.isArray(response.data)) throw new Error('Dữ liệu danh sách bác sĩ không hợp lệ.');
     const doctors = response.data;
+    adminDoctorsById.clear();
+    doctors.forEach(doctor => adminDoctorsById.set(String(doctor.id), doctor));
     if (!doctors.length) {
       status.textContent = '';
       tbody.innerHTML = '<tr><td colspan="6">Chưa có bác sĩ</td></tr>';
@@ -1347,10 +1387,9 @@ async function loadAdminDoctors() {
           <td>${escapeAdminMarkup(doctor.phone || '—')}</td>
           <td><span class="status-badge ${active ? 'badge-confirmed' : 'badge-cancelled'}">${active ? 'Hoạt động' : 'Tạm ngưng'}</span></td>
           <td>
+            <button type="button" class="btn btn-light-outline admin-doctor-edit" data-id="${escapeAdminMarkup(doctor.id)}">Chỉnh sửa</button>
             <button type="button" class="btn ${active ? 'btn-light-outline' : 'btn-primary'} admin-doctor-status-action"
-              data-id="${escapeAdminMarkup(doctor.id)}" data-active="${active ? '1' : '0'}">
-              ${active ? 'Tạm ngưng' : 'Kích hoạt'}
-            </button>
+              data-id="${escapeAdminMarkup(doctor.id)}" data-active="${active ? '1' : '0'}">${active ? 'Tạm ngưng' : 'Kích hoạt'}</button>
           </td>
         </tr>
       `;
@@ -1389,6 +1428,82 @@ async function loadAdminDoctorSpecialties() {
     status.setAttribute('role', 'alert');
     status.innerHTML = `${escapeAdminMarkup(error.message || 'Không thể tải chuyên khoa.')} <button type="button" class="booking-retry" id="adminDoctorSpecialtiesRetry">Thử lại</button>`;
     console.error('Không thể tải danh sách chuyên khoa quản trị:', error.message);
+  }
+}
+
+async function openAdminDoctorEdit(doctorId) {
+  const doctor = adminDoctorsById.get(String(doctorId));
+  if (!doctor) return;
+  const dialog = document.getElementById('adminDoctorEditDialog');
+  const form = document.getElementById('adminDoctorEditForm');
+  form.dataset.doctorId = String(doctor.id);
+  document.getElementById('adminDoctorEditName').value = doctor.full_name || '';
+  document.getElementById('adminDoctorEditEmail').value = doctor.email || '';
+  document.getElementById('adminDoctorEditDegree').value = doctor.degree || '';
+  document.getElementById('adminDoctorEditPhone').value = doctor.phone || '';
+  document.getElementById('adminDoctorEditRoom').value = doctor.room_number || '';
+  document.getElementById('adminDoctorEditExperience').value = doctor.experience_years ?? 5;
+  document.getElementById('adminDoctorEditBio').value = doctor.bio || '';
+  document.getElementById('adminDoctorEditPassword').value = '';
+  document.getElementById('adminDoctorEditError').hidden = true;
+  const specialtySelect = document.getElementById('adminDoctorEditSpecialty');
+  try {
+    const response = await apiRequest('/admin/specialties');
+    const specialties = (response.data || []).filter(item => Number(item.is_active) === 1);
+    specialtySelect.innerHTML = specialties.map(item =>
+      `<option value="${escapeAdminMarkup(item.id)}">${escapeAdminMarkup(item.name)}</option>`
+    ).join('');
+    specialtySelect.value = String(doctor.specialty_id);
+  } catch (error) {
+    specialtySelect.innerHTML = `<option value="${escapeAdminMarkup(doctor.specialty_id)}">${escapeAdminMarkup(doctor.specialty_name || 'Chuyên khoa hiện tại')}</option>`;
+  }
+  dialog.showModal();
+  document.getElementById('adminDoctorEditName').focus();
+}
+
+async function submitAdminDoctorEdit(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const submitButton = document.getElementById('adminDoctorEditSubmit');
+  const error = document.getElementById('adminDoctorEditError');
+  const data = new FormData(form);
+  const experience = Number(data.get('experience_years'));
+  if (!Number.isInteger(experience) || experience < 0 || experience > 80) {
+    error.textContent = 'Số năm kinh nghiệm phải từ 0 đến 80.';
+    error.hidden = false;
+    return;
+  }
+  if (data.get('password') && String(data.get('password')).length < 6) {
+    error.textContent = 'Mật khẩu mới phải có ít nhất 6 ký tự.';
+    error.hidden = false;
+    return;
+  }
+  submitButton.disabled = true;
+  error.hidden = true;
+  try {
+    const payload = {
+      full_name: String(data.get('full_name')).trim(),
+      email: String(data.get('email')).trim(),
+      password: String(data.get('password') || '').trim(),
+      specialty_id: Number(data.get('specialty_id')),
+      degree: String(data.get('degree') || '').trim(),
+      phone: String(data.get('phone')).trim(),
+      room_number: String(data.get('room_number')).trim(),
+      experience_years: experience,
+      bio: String(data.get('bio') || '').trim()
+    };
+    const response = await apiRequest(`/admin/doctors/${encodeURIComponent(form.dataset.doctorId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    });
+    document.getElementById('adminDoctorEditDialog').close();
+    document.getElementById('adminDoctorsNotice').textContent = response.message || 'Cập nhật hồ sơ bác sĩ thành công.';
+    await loadAdminDoctors();
+  } catch (err) {
+    error.textContent = err.message || 'Không thể cập nhật hồ sơ bác sĩ.';
+    error.hidden = false;
+  } finally {
+    submitButton.disabled = false;
   }
 }
 
@@ -1432,7 +1547,10 @@ async function createAdminDoctor(event) {
     password: formData.get('password'),
     specialty_id: formData.get('specialty_id'),
     phone: formData.get('phone').trim(),
-    room_number: formData.get('room_number').trim()
+    room_number: formData.get('room_number').trim(),
+    degree: String(formData.get('degree') || '').trim(),
+    experience_years: Number(formData.get('experience_years') || 5),
+    bio: String(formData.get('bio') || '').trim()
   };
 
   errorMessage.hidden = true;
@@ -1457,6 +1575,67 @@ async function createAdminDoctor(event) {
   }
 }
 
+async function loadAdminAccounts() {
+  const tbody = document.getElementById('adminAccountsBody');
+  const status = document.getElementById('adminAccountsStatus');
+  if (!tbody || !status) return;
+  status.textContent = 'Đang tải danh sách tài khoản...';
+  try {
+    const response = await apiRequest('/admin/users');
+    const users = (response.data?.users || []).filter(user => {
+      const role = document.getElementById('adminAccountRoleFilter')?.value || 'all';
+      const search = (document.getElementById('adminAccountSearch')?.value || '').trim().toLowerCase();
+      return (role === 'all' || user.role === role) &&
+        (!search || String(user.full_name || '').toLowerCase().includes(search) ||
+          String(user.email || '').toLowerCase().includes(search));
+    });
+    tbody.innerHTML = users.map(user => `
+      <tr>
+        <td>${escapeAdminMarkup(user.id)}</td>
+        <td>${escapeAdminMarkup(user.full_name)}</td>
+        <td>${escapeAdminMarkup(user.email)}</td>
+        <td>${escapeAdminMarkup(user.role === 'admin' ? 'Quản trị viên' : 'Bác sĩ')}</td>
+        <td><span class="status-badge ${Number(user.is_active) === 1 ? 'badge-confirmed' : 'badge-cancelled'}">${Number(user.is_active) === 1 ? 'Hoạt động' : 'Tạm ngưng'}</span></td>
+        <td>${escapeAdminMarkup(formatAdminDate(user.created_at))}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="6">Không có tài khoản phù hợp.</td></tr>';
+    const patientCount = Array.isArray(response.data?.patients) ? response.data.patients.length : 0;
+    status.textContent = `Có ${users.length} tài khoản đăng nhập và ${patientCount} hồ sơ bệnh nhân.`;
+  } catch (error) {
+    status.textContent = error.message || 'Không thể tải danh sách tài khoản.';
+  }
+}
+
+async function submitAdminPassword(event) {
+  event.preventDefault();
+  const current = document.getElementById('adminPasswordCurrent').value;
+  const next = document.getElementById('adminPasswordNew').value;
+  const confirm = document.getElementById('adminPasswordConfirm').value;
+  const message = document.getElementById('adminPasswordMessage');
+  const submit = document.getElementById('adminPasswordSubmit');
+  if (next.length < 6) {
+    message.textContent = 'Mật khẩu mới phải có ít nhất 6 ký tự.';
+    return;
+  }
+  if (next !== confirm) {
+    message.textContent = 'Xác nhận mật khẩu không khớp.';
+    return;
+  }
+  submit.disabled = true;
+  try {
+    await apiRequest('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword: current, newPassword: next })
+    });
+    document.getElementById('adminPasswordForm').reset();
+    message.textContent = 'Đổi mật khẩu thành công.';
+  } catch (error) {
+    message.textContent = error.message || 'Không thể đổi mật khẩu.';
+  } finally {
+    submit.disabled = false;
+  }
+}
+
 function switchAdminTab(tab, el) {
   document.querySelectorAll('.admin-sidebar .sidebar-menu a').forEach(link => link.classList.remove('active'));
   if (el) el.classList.add('active');
@@ -1465,14 +1644,16 @@ function switchAdminTab(tab, el) {
     appointments: 'Quản lý lịch hẹn',
     specialties: 'Quản lý chuyên khoa',
     doctors: 'Quản lý bác sĩ',
-    schedules: 'Quản lý lịch trực'
+    schedules: 'Quản lý lịch trực',
+    accounts: 'Danh sách tài khoản'
   };
   const descriptions = {
     dashboard: 'Thống kê hoạt động trong hệ thống',
     appointments: 'Theo dõi và xử lý các yêu cầu đặt lịch.',
     specialties: 'Thêm mới, chỉnh sửa, tạm ngưng hoặc xóa chuyên khoa của phòng khám.',
     doctors: 'Quản lý thông tin và trạng thái hoạt động của bác sĩ.',
-    schedules: 'Theo dõi ca trực được thêm theo ngày của bác sĩ.'
+    schedules: 'Theo dõi ca trực được thêm theo ngày của bác sĩ.',
+    accounts: 'Xem tài khoản quản trị và bác sĩ; dữ liệu bệnh nhân được hiển thị riêng.'
   };
   document.getElementById('adminPageTitle').textContent = titles[tab] || 'Tổng quan';
   document.getElementById('adminPageDescription').textContent = descriptions[tab] || descriptions.dashboard;
@@ -1480,11 +1661,13 @@ function switchAdminTab(tab, el) {
   const isSpecialties = tab === 'specialties';
   const isDoctors = tab === 'doctors';
   const isSchedules = tab === 'schedules';
-  document.getElementById('adminDashboardContent').hidden = isAppointments || isSpecialties || isDoctors || isSchedules;
+  const isAccounts = tab === 'accounts';
+  document.getElementById('adminDashboardContent').hidden = isAppointments || isSpecialties || isDoctors || isSchedules || isAccounts;
   document.getElementById('adminAppointmentsPanel').hidden = !isAppointments;
   document.getElementById('adminSpecialtiesPanel').hidden = !isSpecialties;
   document.getElementById('adminDoctorsPanel').hidden = !isDoctors;
   document.getElementById('adminSchedulesPanel').hidden = !isSchedules;
+  document.getElementById('adminAccountsPanel').hidden = !isAccounts;
   if (isAppointments) loadAdminAppointments();
   if (isSpecialties) loadAdminSpecialties();
   if (isDoctors) loadAdminDoctors();
@@ -1492,12 +1675,20 @@ function switchAdminTab(tab, el) {
     loadAdminScheduleDoctors();
     loadAdminShifts();
   }
+  if (isAccounts) loadAdminAccounts();
   if (tab === 'dashboard') {
     loadAdminDashboard();
   } else {
     adminDashboardRequestId += 1;
     destroyAdminDashboardCharts();
   }
+}
+
+async function openAdminPasswordDialog() {
+  document.getElementById('adminPasswordForm').reset();
+  document.getElementById('adminPasswordMessage').textContent = '';
+  document.getElementById('adminPasswordDialog').showModal();
+  document.getElementById('adminPasswordCurrent').focus();
 }
 
 function initAdminDashboard() {
@@ -1511,6 +1702,17 @@ function initAdminDashboard() {
   document.getElementById('adminScheduleWeekStart').value = adminDateToISO(weekStart);
   document.getElementById('adminScheduleWeekEnd').value = adminDateToISO(weekEnd);
   document.getElementById('adminScheduleCreateDate').value = adminDateToISO(today);
+
+  document.getElementById('adminChangePasswordButton')?.addEventListener('click', openAdminPasswordDialog);
+  document.getElementById('adminPasswordForm')?.addEventListener('submit', submitAdminPassword);
+  document.getElementById('adminPasswordCancel')?.addEventListener('click', () => {
+    document.getElementById('adminPasswordDialog').close();
+  });
+  document.getElementById('adminAccountRoleFilter')?.addEventListener('change', loadAdminAccounts);
+  document.getElementById('adminAccountSearch')?.addEventListener('input', () => {
+    window.clearTimeout(window.adminAccountSearchTimer);
+    window.adminAccountSearchTimer = window.setTimeout(loadAdminAccounts, 250);
+  });
 
   document.getElementById('adminAppointmentsRefresh')?.addEventListener('click', loadAdminAppointments);
   document.getElementById('adminAppointmentStatusFilter')?.addEventListener('change', loadAdminAppointments);
@@ -1602,8 +1804,17 @@ function initAdminDashboard() {
   });
   document.getElementById('adminDoctorForm')?.addEventListener('submit', createAdminDoctor);
   document.getElementById('adminDoctorsBody')?.addEventListener('click', event => {
+    const editButton = event.target.closest('.admin-doctor-edit');
+    if (editButton) {
+      openAdminDoctorEdit(editButton.dataset.id);
+      return;
+    }
     const button = event.target.closest('.admin-doctor-status-action');
     if (button) toggleAdminDoctorStatus(button);
+  });
+  document.getElementById('adminDoctorEditForm')?.addEventListener('submit', submitAdminDoctorEdit);
+  document.getElementById('adminDoctorEditCancel')?.addEventListener('click', () => {
+    document.getElementById('adminDoctorEditDialog').close();
   });
   document.getElementById('adminDoctorsStatus')?.addEventListener('click', event => {
     if (event.target.id === 'adminDoctorsRetry') loadAdminDoctors();
